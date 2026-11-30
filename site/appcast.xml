@@ -7,6 +7,16 @@
     <description>Updates for MacMinion</description>
     <language>en</language>
     <item>
+      <title>MacMinion 0.8.0</title>
+      <pubDate>Mon, 30 Nov 2026 16:55:25 GMT</pubDate>
+      <sparkle:version>6</sparkle:version>
+      <sparkle:shortVersionString>0.8.0</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+      <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
+      <sparkle:releaseNotesLink>https://github.com/solaegis/mac-minion/releases/tag/v0.8.0</sparkle:releaseNotesLink>
+      <enclosure url="https://github.com/solaegis/mac-minion/releases/download/v0.8.0/MacMinion-0.8.0-macos-arm64.zip" sparkle:edSignature="WmbIkTmJTo4mRk70lHNJxFYsBZp3dPn5ohNsPOnwa6hQL04Ghj7TAV1Nm8UC+rqfenVCDFdYlTf7i9qvqcMNAQ==" length="7374064" type="application/octet-stream" />
+    </item>
+    <item>
       <title>MacMinion 0.7.1</title>
       <pubDate>Thu, 26 Nov 2026 18:20:56 GMT</pubDate>
       <sparkle:version>5</sparkle:version>
