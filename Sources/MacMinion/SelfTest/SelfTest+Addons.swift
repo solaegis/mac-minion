@@ -66,6 +66,9 @@ extension SelfTest {
         check("Ignore Updates is saved", Store.loadState().records[695]?.ignored == true)
         model.setIgnored(695, false)
 
+        // S-078 Enable / disable for every character from Installed.
+        await enableDisable(model)
+
         // S-006
         if let addon = model.installed(695) {
             await model.remove(addon)
@@ -76,6 +79,67 @@ extension SelfTest {
         check("the AddOns size is measured", (model.addonsSize ?? 0) > 0)
         check("Remove moves its folder out of AddOns",
               !FileManager.default.fileExists(atPath: model.addonsFolder.appending(path: "AwesomeGuildStore").path))
+    }
+
+    /// Turn an installed addon on or off in every AddOnSettings.txt block (S-078).
+    static func enableDisable(_ model: AppModel) async {
+        let dirs = ["HarvestMap"]
+        let url = model.gameFolderURL.appending(path: AddOnChoices.fileName)
+        let before = (try? Data(contentsOf: url)) ?? Data()
+        model.loadBackups()
+        let backupNamesBefore = Set(model.backups.map(\.name))
+        model.gameFolder.loadGameSettings()
+        check("HarvestMap starts mixed across characters", model.addonLoadState(dirs: dirs) == .mixed,
+              "\(model.addonLoadState(dirs: dirs))")
+
+        model.simulatesRunningGame = true
+        await model.gameFolder.setAddonLoadEnabled(dirs: dirs, enabled: true)
+        check("enabling refuses while the game runs", model.gameFolder.errorMessage != nil && (try? Data(contentsOf: url)) == before)
+        model.simulatesRunningGame = false
+        model.gameFolder.errorMessage = nil
+
+        if let file = model.gameFolder.gameSettings[.addOns], let field = file.fields.first(where: { $0.key == "HarvestMap" }) {
+            model.gameFolder.setGameSetting(field, in: .addOns, to: field.value == "1" ? "0" : "1")
+            await model.gameFolder.setAddonLoadEnabled(dirs: dirs, enabled: true)
+            check("enabling refuses while Game Settings has unsaved edits",
+                  model.gameFolder.errorMessage != nil && (try? Data(contentsOf: url)) == before)
+            model.gameFolder.revertGameSettings(.addOns)
+            model.gameFolder.errorMessage = nil
+        }
+
+        let undo = UndoManager()
+        undo.groupsByEvent = false
+        undo.beginUndoGrouping()
+        MainUndo.override = undo
+        await model.cycleAddonLoad(dirs: dirs)
+        undo.endUndoGrouping()
+        check("a mixed addon enables for every character", model.addonLoadState(dirs: dirs) == .enabled,
+              "\(model.addonLoadState(dirs: dirs)) \(model.gameFolder.errorMessage ?? "")")
+        check("enabling backs up and says what it did", model.backupError == nil
+              && model.gameFolder.message?.contains("enabled") == true, model.gameFolder.message ?? "none")
+
+        undo.undo()
+        await MainUndo.settle()
+        check("Undo puts AddOnSettings.txt back after enable", (try? Data(contentsOf: url)) == before
+              && model.addonLoadState(dirs: dirs) == .mixed, "\(model.addonLoadState(dirs: dirs))")
+        MainUndo.override = nil
+
+        await model.gameFolder.setAddonLoadEnabled(dirs: dirs, enabled: false)
+        check("disabling turns the addon off for every character", model.addonLoadState(dirs: dirs) == .disabled,
+              "\(model.addonLoadState(dirs: dirs)) \(model.gameFolder.errorMessage ?? "")")
+        check("disabling says what it did", model.gameFolder.message?.contains("disabled") == true,
+              model.gameFolder.message ?? "none")
+
+        try? before.write(to: url)
+        model.gameFolder.loadGameSettings()
+        model.gameFolder.message = nil
+        model.gameFolder.errorMessage = nil
+        // Drop today's snapshot this check created so later backup stories still see only the seed set.
+        model.loadBackups()
+        for backup in model.backups where backup.kind == .snapshot && !backupNamesBefore.contains(backup.name) {
+            model.deleteBackup(backup)
+        }
+        model.loadBackups()
     }
 
     /// AI providers and their keys (S-013, S-027).
@@ -146,7 +210,12 @@ extension SelfTest {
             check("an older version installs", harvest?.installedVersion == "3.15.9", model.errors[57] ?? "")
             check("an older version is pinned", harvest?.status == .ignored)
             await model.install(57, version: versions.first)
-            check("installing the latest unpins it", model.installed(57)?.status == .upToDate)
+            check("installing the latest from the Version menu unpins it", model.installed(57)?.status == .upToDate)
+            await model.install(57, version: old)
+            check("pinning again for a Reinstall check", model.installed(57)?.status == .ignored)
+            await model.install(57)
+            check("Reinstall of the latest unpins it", model.installed(57)?.status == .upToDate,
+                  "\(String(describing: model.installed(57)?.status)) \(model.errors[57] ?? "")")
         }
 
         // S-022 AI search: sample results show; with no provider set it explains instead of sending.

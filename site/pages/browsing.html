@@ -16,6 +16,15 @@
 <p><strong>Not on ESOUI</strong> lists folders no ESOUI entry claims: addons you made or copied by hand. MacMinion
 leaves them alone, but you can remove them.</p>
 
+<h2 id="load">Enable or disable for every character</h2>
+<p>Each installed addon (and unmatched folder) shows <strong>Enabled</strong>, <strong>Disabled</strong>, or
+<strong>Mixed</strong> from <code>AddOnSettings.txt</code>: on for every character, off for every character, or a mix.
+Click the control (or <strong>Addons → Enable/Disable for All Characters</strong>,
+<kbd>⌃</kbd><kbd>⌘</kbd><kbd>E</kbd>) to turn that addon's folders on or off in every character block and
+<code>#Default</code>. Mixed and Disabled enable for all; Enabled disables for all. MacMinion backs up first, refuses
+while ESO is running or while Game Settings has unsaved AddOnSettings edits, and Edit → Undo restores the file.
+Per-character fine control stays on <a href="game-folder.html">Game Folder → Game Settings</a>.</p>
+
 <h2 id="find-more">Find More</h2>
 <!-- shot: findMore | The top four by the chosen sort above a grid of equal cards. -->
 <p>The whole ESOUI catalog, minus what you have installed. Search by name or author in the toolbar. Select a card to
@@ -41,8 +50,9 @@ a thumbs down keeps that addon out of suggestions and AI search for good.</p>
 
 <h2 id="versions">Install a specific version</h2>
 <p>In an addon's details, the <strong>Version</strong> menu lists every release ESOUI still keeps. Choosing an older one
-installs it and pins it: Update All skips it until you install the latest again. ESOUI publishes no checksum for
-archived releases, so MacMinion checks only that the zip unpacks into addon folders.</p>
+installs it and pins it: Update All skips it until you install the latest again. Installing the latest (Update,
+Reinstall, or the newest Version entry) clears that pin, including a prior <strong>Ignore Updates</strong>. ESOUI
+publishes no checksum for archived releases, so MacMinion checks only that the zip unpacks into addon folders.</p>
 
 <h2 id="remove">Remove</h2>
 <p>The trash button on a card (or <strong>Remove…</strong> in its menu) asks first, then moves the addon's folders to

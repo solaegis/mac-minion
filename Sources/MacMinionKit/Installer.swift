@@ -25,6 +25,11 @@ public struct Installer: Sendable {
         } else {
             var request = URLRequest(url: details.downloadURL, timeoutInterval: 120)
             request.setValue("MacMinion", forHTTPHeaderField: "User-Agent")
+            // ESOUI's getfile (archived versions) sits behind Cloudflare: without a page Referer it
+            // returns 403. Latest installs often use the MMOUI API URL and do not need this.
+            if details.downloadURL.host?.contains("esoui.com") == true {
+                request.setValue(Self.esouiReferer(for: details.downloadURL), forHTTPHeaderField: "Referer")
+            }
             let (body, response) = try await session.data(for: request)
             if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
                 throw InstallError.download(http.statusCode)
@@ -88,6 +93,15 @@ public struct Installer: Sendable {
 
     public static func md5(_ data: Data) -> String {
         Insecure.MD5.hash(data: data).map { String(format: "%02x", $0) }.joined()
+    }
+
+    /// The addon info page for an ESOUI getfile URL, so Cloudflare accepts the download.
+    static func esouiReferer(for url: URL) -> String {
+        let id = URLComponents(url: url, resolvingAgainstBaseURL: false)?
+            .queryItems?.first(where: { $0.name == "id" })?.value
+            .flatMap(Int.init)
+        if let id { return ESOUIArchive.pageURL(id).absoluteString }
+        return "https://www.esoui.com/"
     }
 
     static func unzip(_ zip: URL, to dest: URL) throws {

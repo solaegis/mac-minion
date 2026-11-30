@@ -235,6 +235,7 @@ struct InstalledList: View {
                         FolderRow(folder: folder, links: links.links(for: [folder.folder]))
                             .tag(Selection.folder(folder.folder))
                             .contextMenu {
+                                AddonLoadMenuItem(dirs: [folder.folder])
                                 let folderLinks = links.links(for: [folder.folder])
                                 if !folderLinks.files.isEmpty {
                                     Button("Show Files in Inspector") { model.gameFolder.showFiles(of: folder.title, dirs: [folder.folder]) }
@@ -261,7 +262,10 @@ struct InstalledList: View {
                 }
             }
         }
-        .task { await model.gameFolder.readGameFolderForLinks() }
+        .task {
+            model.gameFolder.loadGameSettings()
+            await model.gameFolder.readGameFolderForLinks()
+        }
     }
 }
 
@@ -352,6 +356,7 @@ struct InstalledMenu: View {
         if !model.busy.contains(addon.id) {
             Button(addon.status == .updateAvailable ? String(localized: "Update") : String(localized: "Reinstall")) { Task { await model.install(addon.id) } }
         }
+        AddonLoadMenuItem(dirs: addon.record.dirs)
         Toggle("Ignore Updates", isOn: Binding(get: { addon.record.ignored }, set: { model.setIgnored(addon.id, $0) }))
         RatingMenuItems(id: addon.id)
         Divider()
@@ -401,6 +406,9 @@ struct AddonRow: View {
             Spacer(minLength: Space.sm)
             if let links, let installed {
                 AddonLinkButtons(model: model, name: addon.name, dirs: installed.record.dirs, links: links)
+            }
+            if let installed {
+                AddonLoadButton(dirs: installed.record.dirs)
             }
             trailing
         }
@@ -476,6 +484,7 @@ struct FolderRow: View {
             if let links {
                 AddonLinkButtons(model: model, name: folder.title, dirs: [folder.folder], links: links)
             }
+            AddonLoadButton(dirs: [folder.folder])
         }
         .padding(.vertical, Space.xs / 2)
     }
@@ -594,8 +603,11 @@ struct AddonDetail: View {
                 .gridProbe("title", area: "detail")
             }
             // Their own row, so a narrow inspector never squeezes the buttons into "…".
-            HStack(spacing: Space.sm) {
+            HStack(alignment: .center, spacing: Space.sm) {
                 primaryButton.fixedSize()
+                if let installed {
+                    AddonLoadButton(dirs: installed.record.dirs, showTitle: true)
+                }
                 VersionMenu(addon: addon)
                 if let url = addon.infoURL {
                     Link(destination: url) { Text("Open on ESOUI") }
@@ -603,6 +615,7 @@ struct AddonDetail: View {
                         .fixedSize()
                 }
             }
+            .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -742,6 +755,7 @@ struct FolderDetail: View {
                 Text("No ESOUI entry lists this folder, so MacMinion can't update it. Addons you build or copy by hand land here.")
                     .foregroundStyle(.secondary)
             }
+            AddonLoadButton(dirs: [folder.folder], showTitle: true)
             Button("Show in Finder") { model.showInFinder(folder.folder) }
         }
         .formStyle(.grouped)

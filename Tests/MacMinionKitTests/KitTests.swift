@@ -282,6 +282,8 @@ private func addon(_ id: Int, _ dirs: [String], version: String = "1", downloads
     #expect(v == [ArchivedVersion(aid: 53953, version: "2.0 r43", size: "50kB", date: "10/28/25 01:49 PM"),
                   ArchivedVersion(aid: 51481, version: "2.0 r40", size: "51kB", date: "05/30/25 10:28 AM")])
     #expect(ESOUIArchive.downloadURL(id: 7, aid: 51481).absoluteString == "https://www.esoui.com/downloads/getfile.php?id=7&aid=51481")
+    #expect(Installer.esouiReferer(for: ESOUIArchive.downloadURL(id: 1536, aid: 57211))
+            == "https://www.esoui.com/downloads/info1536.html")
 }
 
 @Test func tasteGoesIntoPrompts() {

@@ -250,6 +250,22 @@ enum AgentCommands {
             await model.rescan()
             return json(addon.catalog, model.installed(addon.id))
         },
+        AgentCommand(name: "addons enable", summary: "Turn an installed addon on in every character's AddOnSettings.txt block (and #Default).",
+                     params: [.init(name: "id", required: true, positional: true, help: "the ESOUI id of an installed addon")],
+                     example: "macminion addons enable 1146 --json") { args, model in
+            let addon = try installedAddon(args, model)
+            await model.gameFolder.setAddonLoadEnabled(dirs: addon.record.dirs, enabled: true)
+            if let error = model.gameFolder.errorMessage { throw AgentError.invalid(error) }
+            return json(addon.catalog, model.installed(addon.id))
+        },
+        AgentCommand(name: "addons disable", summary: "Turn an installed addon off in every character's AddOnSettings.txt block (and #Default).",
+                     params: [.init(name: "id", required: true, positional: true, help: "the ESOUI id of an installed addon")],
+                     example: "macminion addons disable 1146 --json") { args, model in
+            let addon = try installedAddon(args, model)
+            await model.gameFolder.setAddonLoadEnabled(dirs: addon.record.dirs, enabled: false)
+            if let error = model.gameFolder.errorMessage { throw AgentError.invalid(error) }
+            return json(addon.catalog, model.installed(addon.id))
+        },
         AgentCommand(name: "addons remove", summary: "Move an installed addon's folders to the Trash. Saved settings stay.",
                      params: [.init(name: "id", required: true, positional: true, help: "the ESOUI id of an installed addon")],
                      example: "macminion addons remove 1146 --yes --json", destructive: true) { args, model in
@@ -379,6 +395,8 @@ enum AgentCommands {
             out["installed"] = installed.installedVersion ?? NSNull()
             out["status"] = statusNames.first { $0.value == installed.status }?.key ?? ""
             out["folders"] = installed.record.dirs
+            let load = AgentRouter.model?.addonLoadState(dirs: installed.record.dirs) ?? .disabled
+            out["load"] = load.rawValue
         } else {
             out["status"] = "not installed"
         }

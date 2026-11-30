@@ -17,12 +17,13 @@ MacMinion runs on this Mac only. There is no account and no server of its own. I
 
 - **Overview** of how your addons stand, with recent activity and popular catalog picks; show, hide, and reorder its sections
 - **Installed** list or card grid, matched to ESOUI (unmatched local folders stay visible)
+- Enable or disable an installed addon for every character from Installed (Enabled / Disabled / Mixed from AddOnSettings.txt; ⌃⌘E)
 - **Updates** for one addon or all of them (⌘U), two downloads at a time by default
 - **Find More** to search and browse the catalog, read details and changelogs, then install
 - Filters on Installed and Find More: category, status, update age, rating, current game version, and libraries
-- Ignore updates for addons you want to pin; Update All skips them
+- Ignore updates for addons you want to pin; Update All skips them; installing the latest clears the pin
 - Remove an addon to the Trash; SavedVariables are left alone
-- Install any older release ESOUI still has (Version menu in an addon's details); older versions are pinned
+- Install any older release ESOUI still has (Version menu in an addon's details); older versions are pinned until you install the latest again
 - Backups of SavedVariables, settings files, and the addon list, in Minion's own format and folder, so either app restores the other's (Backups in the sidebar, ⌘B)
 - Live or PTS AddOns folder (or any folder you choose)
 - Menu bar extra with the Dock minion glyph, the update count, and Update All; closing the window can leave MacMinion in the menu bar (out of the Dock), and Open at login can start it there with the window closed

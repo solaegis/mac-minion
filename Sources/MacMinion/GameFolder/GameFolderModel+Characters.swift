@@ -303,6 +303,57 @@ extension GameFolderModel {
         }
     }
 
+    /// Aggregate Enabled / Disabled / Mixed for these addon folders across every AddOnSettings.txt block.
+    func addonLoadState(dirs: [String]) -> AddOnChoices.LoadState {
+        if gameSettings[.addOns] == nil { loadGameSettings() }
+        return addOnChoices?.loadState(dirs: dirs) ?? .disabled
+    }
+
+    /// Turns these addon folders on or off in every existing AddOnSettings.txt block (including `#Default`).
+    /// Backs up first, refuses while ESO runs or while Game Settings has unsaved edits, and Undo restores
+    /// the prior bytes.
+    func setAddonLoadEnabled(dirs: [String], enabled: Bool) async {
+        message = nil
+        errorMessage = nil
+        guard !dirs.isEmpty else { return }
+        guard !app.gameIsRunning else {
+            errorMessage = String(localized: "Quit Elder Scrolls Online first: it writes its own copy of these files when it quits.")
+            return
+        }
+        if gameSettingsEdits(.addOns) > 0 {
+            errorMessage = String(localized: "Nothing was changed. Save or revert your edits to AddOnSettings.txt on Game Settings first.")
+            return
+        }
+        loadGameSettings()
+        guard let choices = addOnChoices else {
+            errorMessage = String(localized: "\(AddOnChoices.fileName) wasn't found in the game folder.")
+            return
+        }
+        let changes = choices.loadChanges(dirs: dirs, enabled: enabled)
+        guard !changes.isEmpty else { return }
+        await app.backUp()
+        if let backupError = app.backupError {
+            errorMessage = String(localized: "Nothing was changed. \(backupError)")
+            return
+        }
+        let url = app.gameFolderURL.appending(path: AddOnChoices.fileName)
+        do {
+            let old = try Data(contentsOf: url)
+            let new = GameSettingsFile.parse(old, kind: .addOns).settingAddOns(changes)
+            try new.write(to: url, options: .atomic)
+            registerFileUndo(before: [url: old], after: [url: new],
+                             name: enabled ? String(localized: "Enable Addon") : String(localized: "Disable Addon"))
+            loadGameSettings()
+            let label = dirs.count == 1 ? dirs[0] : String(localized: "\(dirs.count) folders")
+            message = enabled
+                ? String(localized: "Backed up, then enabled \(label) for every character.")
+                : String(localized: "Backed up, then disabled \(label) for every character.")
+        } catch {
+            errorMessage = String(localized: "\(AddOnChoices.fileName) wasn't changed: \(error.localizedDescription)")
+            loadGameSettings()
+        }
+    }
+
     /// What each addon keeps about a character, largest first, with the place to open.
     func characterPlaces(_ bucket: SVUsage.Bucket) async -> [CharacterPlace] {
         // A name bucket ("@acct|NA Megaserver|Masisi^Mf") is found by its key, then kept to its own account and megaserver.

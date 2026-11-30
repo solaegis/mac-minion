@@ -52,6 +52,13 @@ struct SelectedAddonCommands: View {
         Button(title) { if let id { Task { await model.install(id) } } }
             .keyboardShortcut("u", modifiers: [.command, .shift])
             .disabled(id == nil || id.map(model.busy.contains) == true || (installed == nil && catalog == nil))
+        let dirs = installed?.record.dirs ?? []
+        let loadState = model.addonLoadState(dirs: dirs)
+        Button(loadState.cycleTitle) {
+            Task { await model.cycleAddonLoad(dirs: dirs) }
+        }
+        .keyboardShortcut("e", modifiers: [.command, .control])
+        .disabled(installed == nil || model.gameIsRunning)
         Toggle("Ignore Updates", isOn: Binding(get: { installed?.record.ignored ?? false },
                                                set: { if let id { model.setIgnored(id, $0) } }))
             .keyboardShortcut("u", modifiers: [.command, .control])

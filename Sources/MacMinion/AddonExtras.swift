@@ -1,6 +1,101 @@
 import MacMinionKit
 import SwiftUI
 
+extension AddOnChoices.LoadState {
+    var title: String {
+        switch self {
+        case .enabled: String(localized: "Enabled")
+        case .disabled: String(localized: "Disabled")
+        case .mixed: String(localized: "Mixed")
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .enabled: "power.circle.fill"
+        case .disabled: "power.circle"
+        case .mixed: "minus.circle"
+        }
+    }
+
+    /// Traffic light: green on, yellow mixed, red off.
+    var color: Color {
+        switch self {
+        case .enabled: Palette.positive
+        case .mixed: Palette.caution
+        case .disabled: Palette.negative
+        }
+    }
+
+    var help: String {
+        switch self {
+        case .enabled: String(localized: "Loaded for every character. Click to disable for all.")
+        case .disabled: String(localized: "Off for every character. Click to enable for all.")
+        case .mixed: String(localized: "On for some characters, off for others. Click to enable for all.")
+        }
+    }
+
+    /// Menu title for the next click: Mixed/Disabled → enable; Enabled → disable.
+    var cycleTitle: String {
+        self == .enabled ? String(localized: "Disable for All Characters") : String(localized: "Enable for All Characters")
+    }
+}
+
+/// Shows Enabled / Disabled / Mixed from AddOnSettings.txt and cycles that state for every character.
+struct AddonLoadButton: View {
+    @Environment(AppModel.self) private var model
+    let dirs: [String]
+    /// When true, show the word (Enabled / Disabled / Mixed) beside the symbol in a bordered control
+    /// that matches the detail header's other buttons (so the icon is not clipped).
+    var showTitle: Bool = false
+
+    var body: some View {
+        let state = model.addonLoadState(dirs: dirs)
+        Group {
+            if showTitle {
+                // Same control size as Version / Open on ESOUI in the detail header.
+                Button {
+                    Task { await model.cycleAddonLoad(dirs: dirs) }
+                } label: {
+                    Label(state.title, systemImage: state.symbol)
+                }
+                .buttonStyle(.bordered)
+                .fixedSize()
+            } else {
+                Button {
+                    Task { await model.cycleAddonLoad(dirs: dirs) }
+                } label: {
+                    Image(systemName: state.symbol)
+                        .font(.body)
+                        .frame(minWidth: Space.lg, minHeight: Space.lg)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.borderless)
+                .controlSize(.small)
+            }
+        }
+        .foregroundStyle(state.color)
+        .help(state.help)
+        .accessibilityLabel(state.title)
+        .accessibilityHint(state.cycleTitle)
+        .disabled(dirs.isEmpty || model.gameIsRunning)
+    }
+}
+
+/// Menu item that cycles load state the same way as `AddonLoadButton`.
+struct AddonLoadMenuItem: View {
+    @Environment(AppModel.self) private var model
+    let dirs: [String]
+
+    var body: some View {
+        let state = model.addonLoadState(dirs: dirs)
+        Button(state.cycleTitle, systemImage: state.symbol) {
+            Task { await model.cycleAddonLoad(dirs: dirs) }
+        }
+        .disabled(dirs.isEmpty || model.gameIsRunning)
+    }
+}
+
 /// Thumbs up and down for any addon. The AI favors addons like the liked ones; a thumbs down keeps
 /// that addon out of suggestions and search results.
 struct RatingButtons: View {

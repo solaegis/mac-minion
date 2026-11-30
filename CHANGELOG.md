@@ -4,6 +4,12 @@ What changed in each MacMinion release. The newest is first.
 
 ## Unreleased
 
+## 0.8.0 — 2026-11-30
+
+- Enable or disable an installed addon for every character from Installed (list, grid, or details): Enabled, Disabled, or Mixed from AddOnSettings.txt; Addons menu and ⌃⌘E; `macminion addons enable` / `addons disable`.
+- Install archived ESOUI versions reliably: downloads send the addon page Referer so Cloudflare does not block getfile.
+- Installing the latest (Update, Reinstall, or the newest Version) clears Ignore Updates / an archive pin; older archives stay pinned.
+
 ## 0.7.1 — 2026-11-26
 
 - Fix launch crashes on Sparkle-updated installs: kit strings load through Bundle.kit from Contents/Resources instead of SPM's Bundle.module (CI builds looked at the app root, which codesign cannot seal).

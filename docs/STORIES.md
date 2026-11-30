@@ -778,6 +778,15 @@ Acceptance:
 - [self] The seeded companion's WritWorthy panel gives Writs to keep its tooltip and default 10 while the source's step 5 stays; favoriteZones' 3 and 57 are collected and only 57, which LibZone doesn't name, is asked for.
 Status: done on MacMinion's side; the capture itself is in eso-mac-minion
 
+### S-078 Enable or disable an installed addon for every character
+As the user, on Installed (list or grid), each addon shows Enabled, Disabled, or Mixed from `AddOnSettings.txt`. Clicking the control (or Addons → Enable/Disable for All Characters, ⌃⌘E) turns that addon's folders on or off in every character block and `#Default`. Mixed and Disabled enable for all; Enabled disables for all. The same control is on unmatched folders, the detail inspector, and `macminion addons enable` / `addons disable`. It backs up first, refuses while ESO runs or while Game Settings has unsaved AddOnSettings edits, and Edit › Undo puts the file back. Per-character fine control stays on Game Settings / Compare.
+Screens: installed, details
+Depends: S-002, S-069
+Acceptance:
+- [unit] Aggregate load state treats a missing line as on (the game loads new addons until someone writes `0`); all on → enabled, all off → disabled, else mixed; load changes hit every existing block and leave unrelated lines byte-stable.
+- [self] HarvestMap starts mixed; enable then disable for every character; refused while the game runs and while Game Settings has unsaved edits; backup and Undo restore the file. `addons list` / `show` include `load`.
+Status: done
+
 ## Dropped
 - WoW / WoWInterface support: ESO only.
 - Login, account registration, cloud backup, SavedVariables sync: account and premium features.

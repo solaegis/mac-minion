@@ -495,7 +495,9 @@ final class AppModel {
             let previousVersion = previous?.version ?? installed(id)?.installedVersion
             let stash = UndoStash.make()
             var record = try await Installer(addons: addonsFolder).install(info, stash: stash.old)
-            record.ignored = older != nil || (version == nil ? previous?.ignored ?? false : false)
+            // Older archive installs are pinned. Installing the latest (Update, Reinstall, or the
+            // newest Version menu entry) clears the pin, including a prior Ignore Updates.
+            record.ignored = older != nil
             let saved = state.records[id]
             state.records[id] = record
             let event = HistoryEvent(date: .now, addonID: id, name: catalogAddon(id)?.name ?? "Addon \(id)", version: info.version,
@@ -588,6 +590,20 @@ final class AppModel {
         registerUndo(ignored ? String(localized: "Ignore Updates") : String(localized: "Stop Ignoring Updates")) { $0.setIgnored(id, was) }
         save()
         Task { await rescan() }
+    }
+
+    /// Aggregate load state from AddOnSettings.txt for these installed folders.
+    func addonLoadState(dirs: [String]) -> AddOnChoices.LoadState {
+        gameFolder.addonLoadState(dirs: dirs)
+    }
+
+    /// Cycles Enabled → Disabled, or Mixed/Disabled → Enabled, for every character block.
+    func cycleAddonLoad(dirs: [String]) async {
+        let enable = addonLoadState(dirs: dirs) != .enabled
+        await gameFolder.setAddonLoadEnabled(dirs: dirs, enabled: enable)
+        if let error = gameFolder.errorMessage {
+            scanError = error
+        }
     }
 
     /// Moves the addon's folders to the Trash.

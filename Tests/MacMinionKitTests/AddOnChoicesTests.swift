@@ -54,3 +54,46 @@ private func write(_ text: String, _ changes: [String: [String: Bool]]) -> Strin
     #expect(out == crlf.replacingOccurrences(of: "#EU Megaserver-Masisi\r\nHarvestMap 0\r\n",
                                              with: "#EU Megaserver-Masisi\r\nHarvestMap 1\r\npChat 0\r\n"))
 }
+
+@Test func loadStateEnabledWhenEveryBlockHasTheFolderOn() {
+    let text = "#Version 1\n#AddOnsEnabled 1\n#Default\npChat 1\n#NA Megaserver-Masisi\npChat 1\n"
+    let choices = AddOnChoices(parse(text))
+    #expect(choices.loadState(dirs: ["pChat"]) == .enabled)
+}
+
+@Test func loadStateDisabledWhenEveryBlockHasTheFolderOff() {
+    let text = "#Version 1\n#AddOnsEnabled 1\n#Default\npChat 0\n#NA Megaserver-Masisi\npChat 0\n"
+    let choices = AddOnChoices(parse(text))
+    #expect(choices.loadState(dirs: ["pChat"]) == .disabled)
+}
+
+@Test func loadStateEnabledWhenFolderIsNeverListed() {
+    let choices = AddOnChoices(parse(file))
+    // Never written yet: the game loads it until someone turns it off.
+    #expect(choices.loadState(dirs: ["MissingAddon"]) == .enabled)
+    #expect(AddOnChoices(parse("#Version 1\n#AddOnsEnabled 1\n")).loadState(dirs: ["pChat"]) == .enabled)
+}
+
+@Test func loadStateMixedWhenBlocksDisagreeOrSomeOmitAnExplicitOff() {
+    let choices = AddOnChoices(parse(file))
+    #expect(choices.loadState(dirs: ["HarvestMap"]) == .mixed)
+    // MasterMerchant is 0 in #Default and omitted elsewhere (omitted counts as on) → mixed.
+    #expect(choices.loadState(dirs: ["MasterMerchant"]) == .mixed)
+    #expect(choices.loadState(dirs: ["pChat", "MasterMerchant"]) == .mixed)
+}
+
+@Test func loadChangesSetsEveryExistingBlockAndLeavesOthersByteStable() {
+    let choices = AddOnChoices(parse(file))
+    let enable = choices.loadChanges(dirs: ["HarvestMap"], enabled: true)
+    #expect(Set(enable.keys) == Set(choices.blocks.keys))
+    #expect(enable.values.allSatisfy { $0 == ["HarvestMap": true] })
+    let out = write(file, enable)
+    let after = AddOnChoices(parse(out))
+    #expect(after.loadState(dirs: ["HarvestMap"]) == .enabled)
+    // Unrelated Default lines stay as they were.
+    #expect(after.blocks["Default"]?["pChat"] == true)
+    #expect(after.blocks["Default"]?["MasterMerchant"] == false)
+    let disable = after.loadChanges(dirs: ["HarvestMap"], enabled: false)
+    let off = write(out, disable)
+    #expect(AddOnChoices(parse(off)).loadState(dirs: ["HarvestMap"]) == .disabled)
+}

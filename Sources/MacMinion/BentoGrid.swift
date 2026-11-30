@@ -172,6 +172,9 @@ struct AddonCard: View {
             if showExtras {
                 RatingButtons(id: addon.id)
             }
+            if let installed {
+                AddonLoadButton(dirs: installed.record.dirs)
+            }
             if let installed, !model.busy.contains(addon.id) {
                 RemoveButton(name: addon.name) { model.pendingRemoval = installed }
             }
@@ -259,6 +262,7 @@ struct FolderCard: View {
                 if let links {
                     AddonLinkButtons(model: model, name: folder.title, dirs: [folder.folder], links: links)
                 }
+                AddonLoadButton(dirs: [folder.folder])
                 RemoveButton(name: folder.title) { model.pendingFolderRemoval = folder }
             }
         }
@@ -270,6 +274,7 @@ struct FolderCard: View {
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { model.selection = .folder(folder.folder) }
         .contextMenu {
+            AddonLoadMenuItem(dirs: [folder.folder])
             Button("Show in Finder") { model.showInFinder(folder.folder) }
             Divider()
             Button("Remove…", role: .destructive) { model.pendingFolderRemoval = folder }
@@ -422,7 +427,10 @@ struct InstalledGrid: View {
                 }
             }
         }
-        .task { await model.gameFolder.readGameFolderForLinks() }
+        .task {
+            model.gameFolder.loadGameSettings()
+            await model.gameFolder.readGameFolderForLinks()
+        }
     }
 
     private func card(_ addon: InstalledAddon, span: BentoSpan, links: AddonLinkIndex) -> some View {

@@ -44,6 +44,47 @@ public struct AddOnChoices: Sendable, Equatable {
             .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
             .map { Row(addon: $0, a: ea[$0], b: eb[$0]) }
     }
+
+    /// Aggregate load state across every block for these addon folders.
+    public enum LoadState: String, Sendable, Equatable {
+        case enabled
+        case disabled
+        case mixed
+    }
+
+    /// Enabled when every folder is on in every block; disabled when every one is off; otherwise mixed.
+    /// A missing line counts as on: the game loads new addons until a character turns them off and writes `0`.
+    /// With no blocks, every folder is treated as on (enabled).
+    public func loadState(dirs: [String]) -> LoadState {
+        guard !dirs.isEmpty else { return .disabled }
+        var sawOn = false
+        var sawOff = false
+        let headers = blocks.keys
+        if headers.isEmpty {
+            return .enabled
+        }
+        for header in headers {
+            let choices = blocks[header] ?? [:]
+            for dir in dirs {
+                // Absent from a block means the game still loads it until someone writes an explicit 0.
+                if choices[dir] ?? true { sawOn = true } else { sawOff = true }
+                if sawOn && sawOff { return .mixed }
+            }
+        }
+        if sawOff { return .disabled }
+        return .enabled
+    }
+
+    /// Changes that turn these folders on or off in every existing block (including `#Default`).
+    /// Does not invent new character blocks.
+    public func loadChanges(dirs: [String], enabled: Bool) -> [String: [String: Bool]] {
+        guard !dirs.isEmpty, !blocks.isEmpty else { return [:] }
+        var changes: [String: [String: Bool]] = [:]
+        for header in blocks.keys {
+            changes[header] = Dictionary(uniqueKeysWithValues: dirs.map { ($0, enabled) })
+        }
+        return changes
+    }
 }
 
 extension GameSettingsFile {
