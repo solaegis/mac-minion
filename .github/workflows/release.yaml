@@ -155,9 +155,16 @@ jobs:
           git push --force origin "HEAD:refs/heads/$branch"
           pr_url=$(gh pr list --head "$branch" --base main --state open --json url --jq '.[0].url // empty')
           if [ -z "$pr_url" ]; then
-            pr_url=$(gh pr create --base main --head "$branch" \
+            if ! pr_url=$(gh pr create --base main --head "$branch" \
               --title "Update feed: MacMinion $VERSION" \
-              --body "Adds MacMinion $VERSION to \`site/appcast.xml\` so Sparkle can offer the update. Opened by the Release workflow after publishing the GitHub Release.")
+              --body "Adds MacMinion $VERSION to \`site/appcast.xml\` so Sparkle can offer the update. Opened by the Release workflow after publishing the GitHub Release."); then
+              echo "feed PR create failed. Branch $branch is on origin with the appcast item." >&2
+              echo "Usually Settings → Actions → General → Workflow permissions →" >&2
+              echo "'Allow GitHub Actions to create and approve pull requests' is off." >&2
+              echo "Turn it on, then: gh pr create --base main --head $branch --title 'Update feed: MacMinion $VERSION'" >&2
+              echo "Or finish site/appcast.xml by hand (RELEASE.md §6)." >&2
+              exit 1
+            fi
           fi
           echo "feed PR: $pr_url"
           # Brief pause so the pull_request CI run can attach before --watch polls.

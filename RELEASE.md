@@ -21,6 +21,20 @@ Required repository secrets (never print them):
 
 CI signs with the stable **MacMinion Release** identity so TCC answers survive updates. Releases are not Apple Developer ID and are not notarized.
 
+## Actions settings (required for the feed PR)
+
+Under **Settings → Actions → General → Workflow permissions**:
+
+- **Read and write permissions** (workflows may still narrow with a `permissions:` block).
+- **Allow GitHub Actions to create and approve pull requests** must stay on.
+
+Without that checkbox, the Release job publishes the GitHub Release and pushes `feed/X.Y.Z`, then fails with `GitHub Actions is not permitted to create or approve pull requests`. Re-enable it, then open and squash-merge the feed branch (or finish `site/appcast.xml` by hand as in step 6 below).
+
+```bash
+# Confirm (expect can_approve_pull_request_reviews: true)
+gh api repos/solaegis/mac-minion/actions/permissions/workflow
+```
+
 ## Checklist
 
 Replace `X.Y.Z` with the version you are shipping (for example `0.6.0`).
