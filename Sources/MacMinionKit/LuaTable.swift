@@ -17,8 +17,19 @@ public struct SVDocument: Sendable {
         parse(try Data(contentsOf: url, options: .mappedIfSafe))
     }
 
+    /// Refuse to parse multi-gigabyte dumps into memory as tables.
+    public static let maxParseBytes = 128 * 1024 * 1024
+
     public static func parse(_ data: Data) -> SVDocument {
-        data.withUnsafeBytes { raw in
+        if data.count > maxParseBytes {
+            return SVDocument(
+                variables: [],
+                error: LuaParseError(
+                    message: String(localized: "The file is too large to read", bundle: .kit),
+                    offset: 0, line: 1, column: 1, path: [], endedEarly: false),
+                byteCount: data.count)
+        }
+        return data.withUnsafeBytes { raw in
             var parser = LuaParser(bytes: raw.bindMemory(to: UInt8.self))
             let variables = parser.parseFile()
             return SVDocument(variables: variables, error: parser.error, byteCount: data.count)
@@ -153,6 +164,9 @@ public struct LuaParseError: Error, Sendable, Equatable, CustomStringConvertible
 /// Recursive descent over bytes. Never throws: on the first error it records it, stops, and
 /// returns everything read so far, so a broken file is still browsable up to the break.
 struct LuaParser {
+    /// Nesting deeper than this is treated as damaged (stack / DoS guard).
+    static let maxDepth = 64
+
     let bytes: UnsafeBufferPointer<UInt8>
     var pos = 0
     var path: [LuaKey] = []
@@ -202,6 +216,10 @@ struct LuaParser {
     mutating func parseTable() -> LuaTable {
         let start = pos
         pos += 1 // {
+        if path.count >= Self.maxDepth {
+            fail(String(localized: "The table nests too deeply", bundle: .kit))
+            return LuaTable(entries: [], span: start..<pos)
+        }
         var entries: [LuaEntry] = []
         var nextIndex: Int64 = 1
         while error == nil {

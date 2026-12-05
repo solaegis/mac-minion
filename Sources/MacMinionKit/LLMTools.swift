@@ -237,7 +237,7 @@ extension OllamaProvider: LLMToolProvider {
 
     public func decodeToolTurn(_ data: Data) throws -> AIToolTurn {
         guard let object = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { throw AIError.empty }
-        if let error = object["error"] as? String { throw AIError.http(0, error) }
+        if let error = object["error"] as? String { throw AIError.http(0, AIError.redacted(error)) }
         let message = object["message"] as? [String: Any]
         let stop: StopReason = object["done_reason"] as? String == "length" ? .maxTokens : .finished
         return AIToolTurn(text: message?["content"] as? String ?? "", calls: chatCalls(message), stop: stop)

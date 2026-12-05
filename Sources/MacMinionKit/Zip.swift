@@ -63,6 +63,10 @@ public struct ZipWriter {
 /// Reads ZIP archives written by Minion, ZipWriter, or common zip tools (stored or deflated; no ZIP64).
 /// Keeps install and restore off `/usr/bin/unzip` and `/usr/bin/ditto` so App Store builds stay sandboxed.
 public enum ZipReader {
+    /// Soft caps against zip bombs. Addon zips are tiny; whole-game backups can be larger.
+    public static let maxEntryBytes = 64 * 1024 * 1024
+    public static let maxArchiveBytes = 512 * 1024 * 1024
+
     public struct Entry: Sendable {
         public let name: String
         public let data: Data
@@ -83,9 +87,11 @@ public enum ZipReader {
         var offset = centralOffset
         var out: [Entry] = []
         out.reserveCapacity(total)
+        var totalUncompressed = 0
         for _ in 0..<total {
             guard offset + 46 <= bytes.count, u32(bytes, offset) == 0x02014b50 else { throw ZipError.truncated }
             let method = Int(u16(bytes, offset + 10))
+            let crc = u32(bytes, offset + 16)
             let compSize = Int(u32(bytes, offset + 20))
             let uncompSize = Int(u32(bytes, offset + 24))
             let nameLen = Int(u16(bytes, offset + 28))
@@ -97,60 +103,92 @@ public enum ZipReader {
             let name = String(decoding: bytes[nameStart..<(nameStart + nameLen)], as: UTF8.self)
             offset = nameStart + nameLen + extraLen + commentLen
             if name.hasSuffix("/") { continue }
+            guard uncompSize >= 0, uncompSize <= maxEntryBytes else { throw ZipError.inflate }
+            totalUncompressed += uncompSize
+            guard totalUncompressed <= maxArchiveBytes else { throw ZipError.inflate }
             let data = try payload(in: bytes, localOffset: localOffset, method: method,
-                                   compressedSize: compSize, uncompressedSize: uncompSize)
+                                   compressedSize: compSize, uncompressedSize: uncompSize, crc: crc)
             out.append(Entry(name: name, data: data))
         }
         return out
+    }
+
+    /// Resolves an archive entry name under `dest`, rejecting `..` and other escapes (Zip Slip).
+    public static func containedFile(dest: URL, entryName: String) throws -> URL {
+        let trimmed = entryName.drop(while: { $0 == "/" || $0 == "\\" })
+        guard !trimmed.isEmpty, !trimmed.contains("\0") else { throw ZipError.truncated }
+        let parts = trimmed.split(whereSeparator: { $0 == "/" || $0 == "\\" })
+        guard !parts.isEmpty, !parts.contains(where: { $0 == ".." || $0 == "." }) else { throw ZipError.truncated }
+        let destRoot = dest.resolvingSymlinksInPath().standardizedFileURL
+        let file = destRoot.appending(path: parts.map(String.init).joined(separator: "/")).standardizedFileURL
+        let prefix = destRoot.path.hasSuffix("/") ? destRoot.path : destRoot.path + "/"
+        guard file.path == destRoot.path || file.path.hasPrefix(prefix) else { throw ZipError.truncated }
+        return file
     }
 
     /// Unpacks every file entry under `dest`, creating intermediate directories. Directory entries are skipped.
     public static func unzip(_ zip: URL, to dest: URL) throws {
         let fm = FileManager.default
         try fm.createDirectory(at: dest, withIntermediateDirectories: true)
+        let destRoot = dest.resolvingSymlinksInPath().standardizedFileURL
+        let prefix = destRoot.path.hasSuffix("/") ? destRoot.path : destRoot.path + "/"
         for entry in try read(zip) {
-            let relative = entry.name.drop(while: { $0 == "/" })
-            guard !relative.isEmpty else { continue }
-            let file = dest.appending(path: String(relative))
-            try fm.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+            let file = try containedFile(dest: destRoot, entryName: entry.name)
+            let parent = file.deletingLastPathComponent()
+            try fm.createDirectory(at: parent, withIntermediateDirectories: true)
+            let parentStd = parent.resolvingSymlinksInPath().standardizedFileURL
+            guard parentStd.path == destRoot.path || parentStd.path.hasPrefix(prefix) else { throw ZipError.truncated }
             try entry.data.write(to: file, options: .atomic)
         }
     }
 
     /// Unpacks one named entry (exact archive name) into `dest` and returns the file URL.
     public static func unzip(_ entryName: String, from zip: URL, to dest: URL) throws -> URL? {
-        let want = entryName.drop(while: { $0 == "/" })
-        guard let entry = try read(zip).first(where: { $0.name.drop(while: { $0 == "/" }) == want }) else { return nil }
+        let want = entryName.drop(while: { $0 == "/" || $0 == "\\" })
+        guard let entry = try read(zip).first(where: {
+            $0.name.drop(while: { $0 == "/" || $0 == "\\" }) == want
+        }) else { return nil }
         let fm = FileManager.default
         try fm.createDirectory(at: dest, withIntermediateDirectories: true)
-        let file = dest.appending(path: String(want))
-        try fm.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let destRoot = dest.resolvingSymlinksInPath().standardizedFileURL
+        let prefix = destRoot.path.hasSuffix("/") ? destRoot.path : destRoot.path + "/"
+        let file = try containedFile(dest: destRoot, entryName: String(want))
+        let parent = file.deletingLastPathComponent()
+        try fm.createDirectory(at: parent, withIntermediateDirectories: true)
+        let parentStd = parent.resolvingSymlinksInPath().standardizedFileURL
+        guard parentStd.path == destRoot.path || parentStd.path.hasPrefix(prefix) else { throw ZipError.truncated }
         try entry.data.write(to: file, options: .atomic)
         return file
     }
 
     private static func payload(in bytes: Data, localOffset: Int, method: Int,
-                                compressedSize: Int, uncompressedSize: Int) throws -> Data {
+                                compressedSize: Int, uncompressedSize: Int, crc: UInt32) throws -> Data {
         guard localOffset + 30 <= bytes.count, u32(bytes, localOffset) == 0x04034b50 else { throw ZipError.truncated }
         let nameLen = Int(u16(bytes, localOffset + 26))
         let extraLen = Int(u16(bytes, localOffset + 28))
         let dataStart = localOffset + 30 + nameLen + extraLen
-        guard dataStart + compressedSize <= bytes.count else { throw ZipError.truncated }
+        guard compressedSize >= 0, dataStart + compressedSize <= bytes.count else { throw ZipError.truncated }
         let body = bytes[dataStart..<(dataStart + compressedSize)]
+        let decoded: Data
         switch method {
         case 0:
-            return Data(body)
+            guard body.count == uncompressedSize else { throw ZipError.truncated }
+            decoded = Data(body)
         case 8:
-            return try inflate(Data(body), expected: uncompressedSize)
+            decoded = try inflate(Data(body), expected: uncompressedSize)
         default:
             throw ZipError.unsupported
         }
+        guard CRC32.checksum(decoded) == crc else { throw ZipError.truncated }
+        return decoded
     }
 
     private static func inflate(_ data: Data, expected: Int) throws -> Data {
         if expected == 0 { return Data() }
+        guard expected > 0, expected <= maxEntryBytes else { throw ZipError.inflate }
         // NSData's .zlib is raw DEFLATE (no zlib wrapper), matching ZipWriter and Info-ZIP method 8.
         guard let decoded = try? (data as NSData).decompressed(using: .zlib) as Data else { throw ZipError.inflate }
+        guard decoded.count == expected else { throw ZipError.inflate }
         return decoded
     }
 

@@ -421,7 +421,7 @@ struct InstalledGrid: View {
                 ContentUnavailableView {
                     Label("No Addons Found", systemImage: "puzzlepiece.extension")
                 } description: {
-                    Text(model.catalog.isEmpty ? String(localized: "The ESOUI catalog hasn't loaded yet.") : String(localized: "Nothing is installed in \(model.addonsFolder.path)."))
+                    Text(model.catalog.isEmpty ? String(localized: "The ESOUI catalog hasn't loaded yet.") : String(localized: "Nothing is installed in AddOns yet."))
                 } actions: {
                     SettingsLink { Text("Choose Folder…") }
                 }

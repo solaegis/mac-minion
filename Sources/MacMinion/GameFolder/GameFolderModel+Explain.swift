@@ -56,7 +56,9 @@ extension GameFolderModel {
                 await MainActor.run { if self.explainTarget == target { self.explanationAI = text } }
             }
         } catch {
-            if explainTarget == target { explainError = error.localizedDescription }
+            if explainTarget == target, let message = AIError.userMessage(error) {
+                explainError = message
+            }
         }
     }
 }

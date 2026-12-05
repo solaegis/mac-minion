@@ -67,12 +67,19 @@ public struct BackupRestore: Sendable {
                     try fm.trashItem(at: addonsFolder.appending(path: folder), resultingItemURL: nil)
                 }
             case .file(let relative, let zip):
+                let name = (relative as NSString).lastPathComponent
+                guard relative == "SavedVariables/\(name)" || relative == name,
+                      name.hasSuffix(".lua") || name.hasPrefix("AddOnSettings.txt")
+                        || name.hasPrefix("UserSettings.txt") || name.hasPrefix("MachineSettings.txt"),
+                      !name.contains(".."), name == (name as NSString).lastPathComponent
+                else { throw BackupError.unzip }
                 guard let source = try MinionBackup.unpack(relative, from: zip, into: work) else {
                     throw Failure.notInBackup(safety: safety)
                 }
-                files = [(source, gameFolder.appending(path: relative))]
+                files = [(source, try MinionBackup.destination(in: gameFolder, relative: relative))]
             }
             for f in files {
+                // Destinations come from MinionBackup.destination (or the same check in unpack).
                 try fm.createDirectory(at: f.destination.deletingLastPathComponent(), withIntermediateDirectories: true)
                 if fm.fileExists(atPath: f.destination.path) { try fm.removeItem(at: f.destination) }
                 try fm.copyItem(at: f.source, to: f.destination)

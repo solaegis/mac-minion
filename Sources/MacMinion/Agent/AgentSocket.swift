@@ -38,9 +38,12 @@ nonisolated enum AgentSocket {
         unlink(path)
         let server = socket(AF_UNIX, SOCK_STREAM, 0)
         guard server >= 0, var address = try? address(path) else { return }
+        // Create the socket file as 0600 from the start (bind then chmod still races briefly).
+        let previous = umask(0o177)
         let bound = withUnsafePointer(to: &address) {
             $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { bind(server, $0, socklen_t(MemoryLayout<sockaddr_un>.size)) }
         }
+        _ = umask(previous)
         guard bound == 0, Darwin.listen(server, 16) == 0 else {
             print("AGENT could not listen on \(path): \(String(cString: strerror(errno)))")
             close(server)

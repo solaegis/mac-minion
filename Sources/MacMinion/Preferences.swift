@@ -281,10 +281,32 @@ final class Preferences {
 
     var aiConfig: AIConfig {
         AIConfig(provider: aiProvider,
-                 ollamaURL: URL(string: ollamaURL.trimmingCharacters(in: .whitespaces)) ?? AIConfig.defaultOllamaURL,
+                 ollamaURL: Self.safeOllamaURL(ollamaURL),
                  ollamaModel: ollamaModel,
                  claudeModel: claudeModel.trimmingCharacters(in: .whitespaces), claudeKey: claudeKey,
                  openAIModel: openAIModel.trimmingCharacters(in: .whitespaces), openAIKey: openAIKey)
+    }
+
+    /// Only http(s) to loopback or private LAN hosts. Blocks link-local / metadata-style targets.
+    static func safeOllamaURL(_ raw: String) -> URL {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let url = URL(string: trimmed),
+              let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https",
+              let host = url.host?.lowercased(), !host.isEmpty
+        else { return AIConfig.defaultOllamaURL }
+        if host == "localhost" || host == "127.0.0.1" || host == "::1" { return url }
+        // Private IPv4: 10/8, 172.16-31/12, 192.168/16. Reject link-local 169.254/16.
+        let parts = host.split(separator: ".").compactMap { Int($0) }
+        if parts.count == 4, parts.allSatisfy({ (0...255).contains($0) }) {
+            let a = parts[0], b = parts[1]
+            if a == 10 { return url }
+            if a == 172, (16...31).contains(b) { return url }
+            if a == 192, b == 168 { return url }
+            return AIConfig.defaultOllamaURL
+        }
+        // Non-IP hostnames (e.g. Mac Bonjour): allow only *.local on the LAN.
+        if host.hasSuffix(".local") { return url }
+        return AIConfig.defaultOllamaURL
     }
 
     private static let keychain = KeychainStore()

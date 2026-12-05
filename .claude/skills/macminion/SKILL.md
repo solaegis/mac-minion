@@ -17,7 +17,8 @@ ESOUI id: the number in `esoui.com/downloads/info<id>`.
 - Find ids with `macminion addons list --search T` (installed) or `macminion catalog search T` (ESOUI).
 - `addons remove` only reports what it would move to the Trash. Show the user that report and ask
   before you run it again with `--yes`.
-- Installs and updates write to the live AddOns folder. Ask before `addons install` or `updates install`
+- Installs, updates, enable/disable, and clone-addons need `--yes` (dry-run without it). Ask before mutating
+  the live AddOns folder or AddOnSettings.txt.
   unless the user asked for that change.
 - `addons summarize` and `updates summarize` send changelog text to the AI provider in Settings
   (Ollama on this Mac, Claude, or OpenAI). They can take a minute on a local model.
@@ -30,8 +31,8 @@ ESOUI id: the number in `esoui.com/downloads/info<id>`.
 | `macminion status --json` | Folder, catalog age, counts of installed addons and updates |
 | `macminion addons list [--status update] [--search T] --json` | Installed addons and their versions |
 | `macminion catalog search T [--sort monthly] [--limit N] --json` | Find addons on ESOUI |
-| `macminion addons install <id> --json` | Install, update, or reinstall one addon |
-| `macminion updates install --json` | Update everything that has an update |
+| `macminion addons install <id> --yes --json` | Install, update, or reinstall one addon |
+| `macminion updates install --yes --json` | Update everything that has an update |
 | `macminion addons summarize <id> --json` | What changed since the installed version |
 | `macminion addons recommend [--refresh] --json` | Addons that would add something to what is installed |
 | `macminion catalog ask "what you want" --json` | AI search of the catalog in plain words |

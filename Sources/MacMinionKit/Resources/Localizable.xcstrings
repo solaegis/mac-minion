@@ -6228,6 +6228,34 @@
         }
       }
     },
+    "That download address isn't allowed.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Download-Adresse ist nicht erlaubt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esa dirección de descarga no está permitida."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette adresse de téléchargement n'est pas autorisée."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Этот адрес загрузки не разрешён."
+          }
+        }
+      }
+    },
     "The AI service answered %lld.": {
       "localizations": {
         "de": {
@@ -6732,6 +6760,34 @@
         }
       }
     },
+    "The file is too large to read": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Datei ist zu groß zum Lesen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El archivo es demasiado grande para leerlo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le fichier est trop volumineux pour être lu"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Файл слишком большой для чтения"
+          }
+        }
+      }
+    },
     "The file stops at line %lld, column %lld, as when the game quits while saving. The addon may lose its settings at the next login; a backup can bring them back.": {
       "localizations": {
         "de": {
@@ -7176,6 +7232,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Поток прервался."
+          }
+        }
+      }
+    },
+    "The table nests too deeply": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Tabelle ist zu tief verschachtelt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La tabla está anidada demasiado profundamente"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La table est imbriquée trop profondément"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Таблица вложена слишком глубоко"
           }
         }
       }

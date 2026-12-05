@@ -10,7 +10,25 @@ public struct InstallRecord: Codable, Sendable, Hashable {
     public var ignored = false
 
     public init(id: Int, version: String?, md5: String? = nil, dirs: [String], ignored: Bool = false) {
-        self.id = id; self.version = version; self.md5 = md5; self.dirs = dirs; self.ignored = ignored
+        self.id = id; self.version = version; self.md5 = md5
+        self.dirs = dirs.filter(Self.isAddonFolderName); self.ignored = ignored
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(Int.self, forKey: .id)
+        version = try c.decodeIfPresent(String.self, forKey: .version)
+        md5 = try c.decodeIfPresent(String.self, forKey: .md5)
+        dirs = (try c.decodeIfPresent([String].self, forKey: .dirs) ?? []).filter(Self.isAddonFolderName)
+        ignored = try c.decodeIfPresent(Bool.self, forKey: .ignored) ?? false
+    }
+
+    /// A single AddOns folder name: no path separators, no `..`, no empties.
+    public static func isAddonFolderName(_ name: String) -> Bool {
+        !name.isEmpty && name != "." && name != ".." && name != "__MACOSX"
+            && !name.hasPrefix(".")
+            && !name.contains("/") && !name.contains("\\") && !name.contains("\0")
+            && (name as NSString).lastPathComponent == name
     }
 }
 

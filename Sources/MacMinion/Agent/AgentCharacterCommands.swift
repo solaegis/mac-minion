@@ -21,7 +21,8 @@ extension AgentCommands {
                               .init(name: "to", required: true, help: "the character ID to change"),
                               .init(name: "addons", help: "only these addon folders, comma-separated; leave out for every difference"),
                               .init(name: "dry-run", kind: .boolean, help: "only list what would change")],
-                     example: "macminion characters clone-addons --from 8796093036412335 --to 8798292071293572 --dry-run --json") { args, model in
+                     example: "macminion characters clone-addons --from 8796093036412335 --to 8798292071293572 --yes --json",
+                     destructive: true) { args, model in
             let from = try await character(args, "from", model)
             let to = try await character(args, "to", model)
             guard from != to else { throw AgentError.usage("--from and --to are the same character") }
@@ -34,8 +35,9 @@ extension AgentCommands {
             let changes: [JSONObject] = rows.map { row in
                 ["addon": row.addon, "name": model.addonTitle(folder: row.addon), "was": row.a.map { $0 as Any } ?? NSNull(), "now": row.b ?? false]
             }
-            if try args.bool("dry-run") == true || rows.isEmpty {
-                return ["changed": false, "wouldChange": changes, "total": changes.count] as JSONObject
+            if try args.bool("dry-run") == true || rows.isEmpty || !args.confirmed {
+                return ["changed": false, "wouldChange": changes, "total": changes.count,
+                        "hint": rows.isEmpty ? NSNull() : "add --yes to apply (or --dry-run to preview only)"] as JSONObject
             }
             guard !model.gameIsRunning else {
                 throw AgentError.invalid("Quit Elder Scrolls Online first: it writes its own copy of AddOnSettings.txt when it quits")

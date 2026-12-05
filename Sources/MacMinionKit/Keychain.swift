@@ -30,7 +30,10 @@ public struct KeychainStore: Sendable {
     public func save(_ key: String, for provider: AIProvider) -> Bool {
         guard !key.isEmpty else { return remove(for: provider) }
         let data = Data(key.utf8)
-        let update: [String: Any] = [kSecValueData as String: data, kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlocked]
+        let update: [String: Any] = [
+            kSecValueData as String: data,
+            kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlockedThisDeviceOnly,
+        ]
         let status = SecItemUpdate(base(provider) as CFDictionary, update as CFDictionary)
         if status == errSecSuccess { return true }
         guard status == errSecItemNotFound else { return false }

@@ -154,9 +154,10 @@ public enum MinionBackup {
         guard let walker = fm.enumerator(at: work, includingPropertiesForKeys: [.isRegularFileKey]) else { return [] }
         for case let url as URL in walker {
             guard (try? url.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile == true,
-                  let relative = relativeToGame(url.standardizedFileURL.path.dropFirst(work.standardizedFileURL.path.count + 1))
+                  let relative = relativeToGame(url.standardizedFileURL.path.dropFirst(work.standardizedFileURL.path.count + 1)),
+                  let destination = try? destination(in: gameFolder, relative: relative)
             else { continue }
-            out.append((url, gameFolder.appending(path: relative)))
+            out.append((url, destination))
         }
         return out
     }
@@ -184,13 +185,30 @@ public enum MinionBackup {
 
     /// "Users/me/Documents/Elder Scrolls Online/live/SavedVariables/X.lua" -> "SavedVariables/X.lua".
     static func relativeToGame(_ path: Substring) -> String? {
-        let parts = path.split(separator: "/").map(String.init)
+        let parts = path.split(separator: "/").map(String.init).filter { $0 != "." }
+        guard !parts.isEmpty, !parts.contains(".."), !parts.contains("") else { return nil }
         if let i = parts.lastIndex(where: { $0 == "SavedVariables" || $0 == "AddOns" }), i < parts.count - 1 {
-            return parts[i...].joined(separator: "/")
+            let relative = parts[i...].joined(separator: "/")
+            return relative.split(separator: "/").contains("..") ? nil : relative
         }
         if let last = parts.last, last.hasPrefix("AddOnSettings.txt") || last.hasPrefix("UserSettings.txt")
-            || last.hasPrefix("MachineSettings.txt") { return last }
+            || last.hasPrefix("MachineSettings.txt"), last == (last as NSString).lastPathComponent {
+            return last
+        }
         return nil
+    }
+
+    /// A restore destination that stays under `gameFolder` (rejects `..` remaps).
+    public static func destination(in gameFolder: URL, relative: String) throws -> URL {
+        let parts = relative.split(separator: "/").map(String.init)
+        guard !parts.isEmpty, !parts.contains(".."), !parts.contains("."), !parts.contains("") else {
+            throw BackupError.unzip
+        }
+        let base = gameFolder.resolvingSymlinksInPath().standardizedFileURL
+        let dest = base.appending(path: relative).standardizedFileURL
+        let prefix = base.path.hasSuffix("/") ? base.path : base.path + "/"
+        guard dest.path == base.path || dest.path.hasPrefix(prefix) else { throw BackupError.unzip }
+        return dest
     }
 }
 

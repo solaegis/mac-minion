@@ -128,7 +128,7 @@ enum AgentCommands {
         AgentCommand(name: "addons install", summary: "Install an addon, or update or reinstall one. --version installs an archived release and pins it.",
                      params: [.init(name: "id", required: true, positional: true, help: "the ESOUI id"),
                               .init(name: "version", help: "a version from `macminion addons versions <id>`; older ones are pinned")],
-                     example: "macminion addons install 57 --version 3.16.4 --json") { args, model in
+                     example: "macminion addons install 57 --version 3.16.4 --yes --json", destructive: true) { args, model in
             let addon = try catalogAddon(args, model)
             var archived: ArchivedVersion?
             if let wanted = args.string("version") {
@@ -137,6 +137,10 @@ enum AgentCommands {
                     throw AgentError.notFound("\(addon.name) has no version \(wanted) on ESOUI. Run `macminion addons versions \(addon.id)`")
                 }
                 archived = match
+            }
+            guard args.confirmed else {
+                return ["installed": false, "wouldInstall": addon.name, "id": addon.id,
+                        "version": archived?.version ?? addon.version, "hint": "add --yes to install"]
             }
             await model.install(addon.id, version: archived)
             if let error = model.errors[addon.id] { throw AgentError.invalid("\(addon.name): \(error)") }
@@ -190,8 +194,12 @@ enum AgentCommands {
         },
         AgentCommand(name: "libraries install", summary: "Install the missing libraries installed addons ask for.",
                      params: [.init(name: "required", kind: .boolean, help: "only the required ones")],
-                     example: "macminion libraries install --required --json") { args, model in
+                     example: "macminion libraries install --required --yes --json", destructive: true) { args, model in
             let list = try args.bool("required") == true ? model.missingLibraries.filter(\.required) : model.missingLibraries
+            guard args.confirmed else {
+                return ["installed": false, "wouldInstall": list.map(\.addon.name), "total": list.count,
+                        "hint": "add --yes to install"]
+            }
             await model.installLibraries(list)
             let failed = list.compactMap { l in model.errors[l.addon.id].map { ["name": l.addon.name, "error": $0] } }
             return ["installed": list.count - failed.count, "failed": failed, "remaining": model.missingLibraries.count]
@@ -235,8 +243,12 @@ enum AgentCommands {
             return ["restored": true, "backup": backup.name, "message": model.backupMessage ?? ""]
         },
         AgentCommand(name: "updates install", summary: "Update every addon that has an update, except ignored ones.",
-                     example: "macminion updates install --json") { _, model in
+                     example: "macminion updates install --yes --json", destructive: true) { args, model in
             let before = model.updates.map { ($0.id, $0.catalog.name) }
+            guard args.confirmed else {
+                return ["updated": false, "wouldUpdate": before.map { ["id": $0.0, "name": $0.1] },
+                        "total": before.count, "hint": "add --yes to update"]
+            }
             await model.updateAll()
             let failed = before.compactMap { id, name in model.errors[id].map { ["id": id, "name": name, "error": $0] } }
             return ["updated": before.count - failed.count, "failed": failed, "remaining": model.updates.count]
@@ -252,16 +264,24 @@ enum AgentCommands {
         },
         AgentCommand(name: "addons enable", summary: "Turn an installed addon on in every character's AddOnSettings.txt block (and #Default).",
                      params: [.init(name: "id", required: true, positional: true, help: "the ESOUI id of an installed addon")],
-                     example: "macminion addons enable 1146 --json") { args, model in
+                     example: "macminion addons enable 1146 --yes --json", destructive: true) { args, model in
             let addon = try installedAddon(args, model)
+            guard args.confirmed else {
+                return ["enabled": false, "wouldEnable": addon.record.dirs, "addon": json(addon.catalog, addon),
+                        "hint": "add --yes to turn the addon on"]
+            }
             await model.gameFolder.setAddonLoadEnabled(dirs: addon.record.dirs, enabled: true)
             if let error = model.gameFolder.errorMessage { throw AgentError.invalid(error) }
             return json(addon.catalog, model.installed(addon.id))
         },
         AgentCommand(name: "addons disable", summary: "Turn an installed addon off in every character's AddOnSettings.txt block (and #Default).",
                      params: [.init(name: "id", required: true, positional: true, help: "the ESOUI id of an installed addon")],
-                     example: "macminion addons disable 1146 --json") { args, model in
+                     example: "macminion addons disable 1146 --yes --json", destructive: true) { args, model in
             let addon = try installedAddon(args, model)
+            guard args.confirmed else {
+                return ["disabled": false, "wouldDisable": addon.record.dirs, "addon": json(addon.catalog, addon),
+                        "hint": "add --yes to turn the addon off"]
+            }
             await model.gameFolder.setAddonLoadEnabled(dirs: addon.record.dirs, enabled: false)
             if let error = model.gameFolder.errorMessage { throw AgentError.invalid(error) }
             return json(addon.catalog, model.installed(addon.id))

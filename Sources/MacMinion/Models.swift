@@ -449,7 +449,7 @@ final class AppModel {
         }.value
         guard let folders = scanned else {
             // Keep every record: a folder we can't read says nothing about what is installed.
-            scanError = String(localized: "Can't read the AddOns folder at \(folder.path). Check that it exists and that MacMinion may open Documents.")
+            scanError = String(localized: "Can't read the AddOns folder. Check that it exists and that MacMinion may open Documents.")
             return
         }
         scanError = nil
@@ -765,7 +765,7 @@ final class AppModel {
             }
         } catch {
             summaries[id] = nil
-            summaryErrors[id] = error.localizedDescription
+            if let message = AIError.userMessage(error) { summaryErrors[id] = message }
         }
     }
 
@@ -808,7 +808,7 @@ final class AppModel {
                 await MainActor.run { self.digest = text }
             }
         } catch {
-            digestError = error.localizedDescription
+            if let message = AIError.userMessage(error) { digestError = message }
         }
     }
 
@@ -948,8 +948,8 @@ final class AppModel {
         switch failure {
         case .couldNotSaveFirst(let error):
             String(localized: "Nothing was restored: what you have now couldn't be saved first. \(error.localizedDescription)")
-        case .stopped(let error, let safety):
-            String(localized: "The restore stopped: \(error.localizedDescription). What you had before is saved in \(safety.path).")
+        case .stopped(let error, _):
+            String(localized: "The restore stopped: \(error.localizedDescription). What you had before is saved under restore-safety.")
         case .notInBackup:
             String(localized: "Nothing was restored.")
         }
@@ -1188,7 +1188,7 @@ final class AppModel {
         } catch AIError.empty {
             searchError = String(localized: "Nothing in the catalog matched. Try other words.")
         } catch {
-            searchError = error.localizedDescription
+            if let message = AIError.userMessage(error) { searchError = message }
         }
     }
 

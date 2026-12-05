@@ -6119,6 +6119,34 @@
         }
       }
     },
+    "Can't read the AddOns folder. Check that it exists and that MacMinion may open Documents.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der AddOns-Ordner kann nicht gelesen werden. Prüfen Sie, ob er existiert und MacMinion „Dokumente“ öffnen darf."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se puede leer la carpeta AddOns. Comprueba que existe y que MacMinion puede abrir Documentos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de lire le dossier AddOns. Vérifiez qu'il existe et que MacMinion peut ouvrir Documents."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удаётся прочитать папку AddOns. Проверьте, что она существует и у MacMinion есть доступ к «Документам»."
+          }
+        }
+      }
+    },
     "Cancel": {
       "localizations": {
         "de": {
@@ -15447,6 +15475,34 @@
         }
       }
     },
+    "Nothing is installed in AddOns yet.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In AddOns ist noch nichts installiert."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no hay nada instalado en AddOns."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rien n'est encore installé dans AddOns."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В AddOns пока ничего не установлено."
+          }
+        }
+      }
+    },
     "Nothing Saved": {
       "localizations": {
         "de": {
@@ -22629,6 +22685,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Связка ключей не сохранила ключ."
+          }
+        }
+      }
+    },
+    "The restore stopped: %@. What you had before is saved under restore-safety.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Wiederherstellung wurde gestoppt: %@. Ihr vorheriger Stand liegt unter restore-safety."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La restauración se detuvo: %@. Lo que tenías antes está guardado en restore-safety."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La restauration s'est arrêtée : %@. Ce que vous aviez avant est enregistré sous restore-safety."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Восстановление остановлено: %@. Предыдущее состояние сохранено в restore-safety."
           }
         }
       }
