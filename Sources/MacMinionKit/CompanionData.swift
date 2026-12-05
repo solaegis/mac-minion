@@ -278,6 +278,22 @@ public struct CompanionSnapshot: Sendable, Equatable {
     public var savedAt: Date? = nil
     /// Performance samples and load times from every block; nil when there are none.
     public var perf: CompanionPerf? = nil
+    /// Desired Gameplay→Accessibility values MacMinion wrote into `lookups.requests.gameSettings`.
+    public var gameSettingsDesired: GameSettingsDesired = GameSettingsDesired()
+    /// Observed `GetSetting` values the companion sampled per character.
+    public var gameSettingsObserved: CompanionGameSettingsObserved = CompanionGameSettingsObserved()
+}
+
+/// Per-character Esc settings the companion last sampled with `GetSetting`.
+public struct CompanionGameSettingsObserved: Sendable, Equatable {
+    public var at: Date?
+    public var characters: [String: CompanionGameSettingsCharacter] = [:]
+}
+
+public struct CompanionGameSettingsCharacter: Sendable, Equatable {
+    public var values: [String: String] = [:]
+    public var appliedAt: Date?
+    public var appliedCount: Int?
 }
 
 public enum CompanionData {
@@ -287,7 +303,8 @@ public enum CompanionData {
     public static let folderName = "EsoMacMinion"
     public static let displayName = "ESO Mac Minion"
     public static let variable = "EsoMacMinion_Data"
-    public static let knownSchema = 1
+    /// Highest companion schema this build fully understands (`gameSettings` needs 2).
+    public static let knownSchema = 2
     public static let recommendReason =
         String(localized: "Writes the roster, which addons actually loaded, and Lua errors, so MacMinion can use what only the running game knows.", bundle: .kit)
 
@@ -426,7 +443,7 @@ public enum CompanionData {
         let errors = mergedErrors.values.sorted {
             ($0.at ?? .distantPast) > ($1.at ?? .distantPast)
         }
-        let known = schema == nil || schema == knownSchema
+        let known = schema.map { $0 <= knownSchema } ?? true
         var snapshot = CompanionSnapshot(file: file, schema: schema, schemaKnown: known, written: written, env: env,
                                          characters: characters, addons: addons, errors: errors, guilds: guilds,
                                          skipped: known ? [] : [String(localized: "future schema \(schema ?? 0)", bundle: .kit)])
@@ -437,6 +454,17 @@ public enum CompanionData {
         snapshot.requestedSvGlobals = requested
         snapshot.answers = answers
         snapshot.sessions = sessions.sorted { ($0.loginAt ?? .distantPast) < ($1.loginAt ?? .distantPast) }
+        snapshot.gameSettingsDesired = parseGameSettingsDesired(best.wide["lookups"]?.table?["requests"]?.table?["gameSettings"]?.table)
+            ?? newestFirst.lazy.compactMap { parseGameSettingsDesired($0.wide["lookups"]?.table?["requests"]?.table?["gameSettings"]?.table) }.first
+            ?? GameSettingsDesired()
+        snapshot.gameSettingsObserved = parseGameSettingsObserved(best.wide["gameSettings"]?.table)
+        for block in newestFirst.dropFirst() {
+            let more = parseGameSettingsObserved(block.wide["gameSettings"]?.table)
+            for (id, row) in more.characters where snapshot.gameSettingsObserved.characters[id] == nil {
+                snapshot.gameSettingsObserved.characters[id] = row
+            }
+            if snapshot.gameSettingsObserved.at == nil { snapshot.gameSettingsObserved.at = more.at }
+        }
         snapshot.savedAt = savedAt ?? written
         if !perf.samples.isEmpty || !perf.loads.isEmpty {
             perf.samples.sort { ($0.at ?? .distantPast) < ($1.at ?? .distantPast) }
@@ -740,6 +768,39 @@ public enum CompanionData {
         guard let table else { return nil }
         return CompanionLayoutScan(at: date(table["at"]), requested: int(table["requested"]) ?? 0,
                                    found: int(table["found"]) ?? 0, missing: strings(table["missing"]))
+    }
+
+    private static func parseGameSettingsDesired(_ table: LuaTable?) -> GameSettingsDesired? {
+        guard let table else { return nil }
+        var desired = GameSettingsDesired(account: stringMap(table["account"]?.table))
+        for entry in table["characters"]?.table?.entries ?? [] {
+            guard case .string(let id) = entry.key, let map = entry.value.table else { continue }
+            let values = stringMap(map)
+            if !values.isEmpty { desired.characters[id] = values }
+        }
+        return desired
+    }
+
+    private static func parseGameSettingsObserved(_ table: LuaTable?) -> CompanionGameSettingsObserved {
+        var out = CompanionGameSettingsObserved(at: date(table?["at"]))
+        for entry in table?["characters"]?.table?.entries ?? [] {
+            guard case .string(let id) = entry.key, let c = entry.value.table else { continue }
+            out.characters[id] = CompanionGameSettingsCharacter(
+                values: stringMap(c["values"]?.table),
+                appliedAt: date(c["appliedAt"]),
+                appliedCount: int(c["appliedCount"])
+            )
+        }
+        return out
+    }
+
+    private static func stringMap(_ table: LuaTable?) -> [String: String] {
+        var out: [String: String] = [:]
+        for entry in table?.entries ?? [] {
+            guard case .string(let key) = entry.key, let value = text(entry.value) else { continue }
+            out[key] = value
+        }
+        return out
     }
 
     private static func int(_ value: LuaValue?) -> Int? {

@@ -31,6 +31,7 @@ NAV = [
     ("cli.html", "Command Line"),
     ("minion.html", "Coming from Minion"),
     ("troubleshooting.html", "Troubleshooting"),
+    ("privacy.html", "Privacy"),
 ]
 
 

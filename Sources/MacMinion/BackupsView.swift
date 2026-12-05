@@ -274,7 +274,9 @@ struct BackupSettings: View {
                 Text(prefs.backupFolder.path(percentEncoded: false)).lineLimit(1).truncationMode(.head)
             }
             HStack {
-                Button("Use Minion's Folder") { prefs.backupDir = MinionImport.read()?.backupDir ?? "~/.minion"; model.loadBackups() }
+                if !SecurityScopedFolders.required {
+                    Button("Use Minion's Folder") { prefs.backupDir = MinionImport.read()?.backupDir ?? "~/.minion"; model.loadBackups() }
+                }
                 Spacer()
                 Button("Choose…", action: choose)
             }
@@ -299,13 +301,9 @@ struct BackupSettings: View {
     }
 
     private func choose() {
-        let panel = NSOpenPanel()
-        panel.canChooseDirectories = true
-        panel.canChooseFiles = false
-        panel.canCreateDirectories = true
-        panel.directoryURL = model.prefs.backupFolder
-        panel.prompt = String(localized: "Use Folder")
-        if panel.runModal() == .OK, let url = panel.url {
+        if let url = SecurityScopedFolders.pickFolder(startingAt: model.prefs.backupFolder,
+                                                      prompt: String(localized: "Use Folder"),
+                                                      key: SecurityScopedFolders.backupKey) {
             model.prefs.backupDir = url.path
             model.loadBackups()
         }

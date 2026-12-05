@@ -494,9 +494,11 @@ enum SeedData {
                     ["$AccountWide"] =
                     {
                         ["version"] = 1,
-                        ["schema"] = 1,
+                        ["schema"] = 2,
                         ["written"] = \(companionStamp),
                         ["env"] = { ["apiVersion"] = 101051, ["gameVersion"] = "12.1.6", ["server"] = "NA Megaserver", ["language"] = "en", ["companionVersion"] = "0.1.0" },
+                        ["lookups"] = { ["requests"] = { ["gameSettings"] = { ["account"] = {}, ["characters"] = {} } }, ["answers"] = {} },
+                        ["gameSettings"] = { ["schema"] = 1, ["characters"] = {} },
                         ["layouts"] = { ["lam"] = { ["WritWorthyPanel"] = { ["addon"] = "WritWorthy", ["name"] = "WritWorthy", ["controls"] = {
                             [1] = { ["type"] = "slider", ["name"] = "Writs to keep", ["min"] = 0, ["max"] = 100, ["default"] = 10,
                                     ["tooltip"] = "Stop taking writs past this many." },
@@ -636,12 +638,20 @@ enum SeedData {
         let staging = zips.appending(path: "src-\(s.id)\(tag)", directoryHint: .isDirectory)
         for dir in s.dirs { writeAddon(dir, version: version ?? s.version, author: s.author, in: staging) }
         let zip = zips.appending(path: "\(s.id)\(tag).zip")
-        let p = Process()
-        p.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
-        p.arguments = ["-c", "-k", staging.path, zip.path]
-        guard (try? p.run()) != nil else { return nil }
-        p.waitUntilExit()
-        return p.terminationStatus == 0 ? zip : nil
+        var entries: [ZipWriter.Entry] = []
+        let base = staging.standardizedFileURL.path
+        if let walker = FileManager.default.enumerator(at: staging, includingPropertiesForKeys: [.isRegularFileKey]) {
+            for case let url as URL in walker {
+                let path = url.standardizedFileURL.path
+                guard path.hasPrefix(base + "/") else { continue }
+                let relative = String(path.dropFirst(base.count + 1))
+                let values = try? url.resourceValues(forKeys: [.isRegularFileKey])
+                guard values?.isRegularFile == true, let data = try? Data(contentsOf: url) else { continue }
+                entries.append(.init(name: relative, data: data, modified: .now))
+            }
+        }
+        guard (try? ZipWriter.write(entries.sorted { $0.name < $1.name }, to: zip)) != nil else { return nil }
+        return zip
     }
 
     /// Solid PNGs on disk for offline thumbnail and full-size preview snaps.

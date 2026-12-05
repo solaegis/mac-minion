@@ -60,6 +60,137 @@ public struct ZipWriter {
     static func le32(_ v: UInt32) -> Data { withUnsafeBytes(of: v.littleEndian) { Data($0) } }
 }
 
+/// Reads ZIP archives written by Minion, ZipWriter, or common zip tools (stored or deflated; no ZIP64).
+/// Keeps install and restore off `/usr/bin/unzip` and `/usr/bin/ditto` so App Store builds stay sandboxed.
+public enum ZipReader {
+    public struct Entry: Sendable {
+        public let name: String
+        public let data: Data
+    }
+
+    public static func entries(in zip: URL) throws -> [String] {
+        try read(zip).map(\.name).filter { !$0.hasSuffix("/") }
+    }
+
+    public static func read(_ zip: URL) throws -> [Entry] {
+        let bytes = try Data(contentsOf: zip)
+        guard bytes.count >= 22 else { throw ZipError.truncated }
+        let eocd = try findEOCD(in: bytes)
+        let total = Int(u16(bytes, eocd + 10))
+        let centralSize = Int(u32(bytes, eocd + 12))
+        let centralOffset = Int(u32(bytes, eocd + 16))
+        guard centralOffset >= 0, centralOffset + centralSize <= bytes.count else { throw ZipError.truncated }
+        var offset = centralOffset
+        var out: [Entry] = []
+        out.reserveCapacity(total)
+        for _ in 0..<total {
+            guard offset + 46 <= bytes.count, u32(bytes, offset) == 0x02014b50 else { throw ZipError.truncated }
+            let method = Int(u16(bytes, offset + 10))
+            let compSize = Int(u32(bytes, offset + 20))
+            let uncompSize = Int(u32(bytes, offset + 24))
+            let nameLen = Int(u16(bytes, offset + 28))
+            let extraLen = Int(u16(bytes, offset + 30))
+            let commentLen = Int(u16(bytes, offset + 32))
+            let localOffset = Int(u32(bytes, offset + 42))
+            let nameStart = offset + 46
+            guard nameStart + nameLen <= bytes.count else { throw ZipError.truncated }
+            let name = String(decoding: bytes[nameStart..<(nameStart + nameLen)], as: UTF8.self)
+            offset = nameStart + nameLen + extraLen + commentLen
+            if name.hasSuffix("/") { continue }
+            let data = try payload(in: bytes, localOffset: localOffset, method: method,
+                                   compressedSize: compSize, uncompressedSize: uncompSize)
+            out.append(Entry(name: name, data: data))
+        }
+        return out
+    }
+
+    /// Unpacks every file entry under `dest`, creating intermediate directories. Directory entries are skipped.
+    public static func unzip(_ zip: URL, to dest: URL) throws {
+        let fm = FileManager.default
+        try fm.createDirectory(at: dest, withIntermediateDirectories: true)
+        for entry in try read(zip) {
+            let relative = entry.name.drop(while: { $0 == "/" })
+            guard !relative.isEmpty else { continue }
+            let file = dest.appending(path: String(relative))
+            try fm.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try entry.data.write(to: file, options: .atomic)
+        }
+    }
+
+    /// Unpacks one named entry (exact archive name) into `dest` and returns the file URL.
+    public static func unzip(_ entryName: String, from zip: URL, to dest: URL) throws -> URL? {
+        let want = entryName.drop(while: { $0 == "/" })
+        guard let entry = try read(zip).first(where: { $0.name.drop(while: { $0 == "/" }) == want }) else { return nil }
+        let fm = FileManager.default
+        try fm.createDirectory(at: dest, withIntermediateDirectories: true)
+        let file = dest.appending(path: String(want))
+        try fm.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try entry.data.write(to: file, options: .atomic)
+        return file
+    }
+
+    private static func payload(in bytes: Data, localOffset: Int, method: Int,
+                                compressedSize: Int, uncompressedSize: Int) throws -> Data {
+        guard localOffset + 30 <= bytes.count, u32(bytes, localOffset) == 0x04034b50 else { throw ZipError.truncated }
+        let nameLen = Int(u16(bytes, localOffset + 26))
+        let extraLen = Int(u16(bytes, localOffset + 28))
+        let dataStart = localOffset + 30 + nameLen + extraLen
+        guard dataStart + compressedSize <= bytes.count else { throw ZipError.truncated }
+        let body = bytes[dataStart..<(dataStart + compressedSize)]
+        switch method {
+        case 0:
+            return Data(body)
+        case 8:
+            return try inflate(Data(body), expected: uncompressedSize)
+        default:
+            throw ZipError.unsupported
+        }
+    }
+
+    private static func inflate(_ data: Data, expected: Int) throws -> Data {
+        if expected == 0 { return Data() }
+        // NSData's .zlib is raw DEFLATE (no zlib wrapper), matching ZipWriter and Info-ZIP method 8.
+        guard let decoded = try? (data as NSData).decompressed(using: .zlib) as Data else { throw ZipError.inflate }
+        return decoded
+    }
+
+    private static func findEOCD(in bytes: Data) throws -> Int {
+        // EOCD is at least 22 bytes; comment can push it earlier. Scan from the end.
+        let minEOCD = 22
+        let maxComment = 0xFFFF
+        let start = max(0, bytes.count - minEOCD - maxComment)
+        var i = bytes.count - minEOCD
+        while i >= start {
+            if u32(bytes, i) == 0x06054b50 { return i }
+            i -= 1
+        }
+        throw ZipError.truncated
+    }
+
+    private static func u16(_ data: Data, _ offset: Int) -> UInt16 {
+        UInt16(data[offset]) | UInt16(data[offset + 1]) << 8
+    }
+
+    private static func u32(_ data: Data, _ offset: Int) -> UInt32 {
+        UInt32(data[offset])
+            | UInt32(data[offset + 1]) << 8
+            | UInt32(data[offset + 2]) << 16
+            | UInt32(data[offset + 3]) << 24
+    }
+}
+
+public enum ZipError: LocalizedError {
+    case truncated, unsupported, inflate
+
+    public var errorDescription: String? {
+        switch self {
+        case .truncated: String(localized: "The zip file is truncated or damaged.", bundle: .kit)
+        case .unsupported: String(localized: "The zip uses a compression method MacMinion can't read.", bundle: .kit)
+        case .inflate: String(localized: "The zip couldn't be unpacked.", bundle: .kit)
+        }
+    }
+}
+
 enum CRC32 {
     static let table: [UInt32] = (0..<256).map { i in
         (0..<8).reduce(UInt32(i)) { c, _ in c & 1 == 1 ? 0xEDB88320 ^ (c >> 1) : c >> 1 }

@@ -12,47 +12,68 @@ struct GameSettingsView: View {
 
     var body: some View {
         @Bindable var model = model
-        let kind = model.gameFolder.gameSettingsKind
+        let folder = model.gameFolder
         VStack(spacing: 0) {
             HStack(spacing: Space.md) {
-                Picker("File", selection: Bindable(model.gameFolder).gameSettingsKind) {
-                    ForEach(GameSettingsFile.Kind.allCases) { Text($0.fileName).tag($0) }
+                Picker(String(localized: "Mode"), selection: Bindable(folder).gameSettingsMode) {
+                    ForEach(GameFolderModel.GameSettingsMode.allCases) { Text($0.title).tag($0) }
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
                 .fixedSize()
-                .gridProbe("game-settings-kind", area: "game-settings-bar", edge: nil)
-                TextField("Filter settings", text: $search)
-                    .textFieldStyle(.roundedBorder)
-                    .frame(maxWidth: 240)
-                Spacer(minLength: Space.md)
-                let edits = model.gameFolder.gameSettingsEdits(kind)
-                if edits > 0 {
-                    Text(String(localized: "\(edits) settings")).font(.callout).foregroundStyle(.secondary)
+                .gridProbe("game-settings-mode", area: "game-settings-bar", edge: nil)
+                if folder.gameSettingsMode == .files {
+                    filesBar(folder)
                 }
-                Button("Revert") { model.gameFolder.revertGameSettings(kind) }
-                    .disabled(edits == 0)
-                    .help("Drop the edits to this file (Option-Command-Z)")
-                Button("Save") { Task { await model.gameFolder.saveGameSettings(kind) } }
-                    .buttonStyle(.borderedProminent)
-                    .disabled(edits == 0 || model.gameIsRunning || model.backupBusy != nil)
-                    .help(model.gameIsRunning ? String(localized: "Quit Elder Scrolls Online first")
-                          : String(localized: "Back up, then write the edits to \(kind.fileName) (Command-S)"))
             }
             .padding(.horizontal, Space.margin)
             .padding(.vertical, Space.sm)
             .background(.bar)
             .gridArea("game-settings-bar")
             Divider()
-            if let file = model.gameFolder.gameSettings[kind] {
-                form(file)
-            } else {
-                ContentUnavailableView(String(localized: "No \(kind.fileName)"), systemImage: "doc.text",
-                                       description: Text("The game writes this file the first time it runs on this Mac."))
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            switch folder.gameSettingsMode {
+            case .files:
+                let kind = folder.gameSettingsKind
+                if let file = folder.gameSettings[kind] {
+                    form(file)
+                } else {
+                    ContentUnavailableView(String(localized: "No \(kind.fileName)"), systemImage: "doc.text",
+                                           description: Text("The game writes this file the first time it runs on this Mac."))
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+            case .escOptions:
+                EscSettingsView()
             }
         }
-        .task { model.gameFolder.loadGameSettings() }
+        .task { folder.loadGameSettings() }
+    }
+
+    @ViewBuilder
+    private func filesBar(_ folder: GameFolderModel) -> some View {
+        let kind = folder.gameSettingsKind
+        Picker("File", selection: Bindable(folder).gameSettingsKind) {
+            ForEach(GameSettingsFile.Kind.allCases) { Text($0.fileName).tag($0) }
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .fixedSize()
+        .gridProbe("game-settings-kind", area: "game-settings-bar", edge: nil)
+        TextField("Filter settings", text: $search)
+            .textFieldStyle(.roundedBorder)
+            .frame(maxWidth: 240)
+        Spacer(minLength: Space.md)
+        let edits = folder.gameSettingsEdits(kind)
+        if edits > 0 {
+            Text(String(localized: "\(edits) settings")).font(.callout).foregroundStyle(.secondary)
+        }
+        Button("Revert") { folder.revertGameSettings(kind) }
+            .disabled(edits == 0)
+            .help("Drop the edits to this file (Option-Command-Z)")
+        Button("Save") { Task { await folder.saveGameSettings(kind) } }
+            .buttonStyle(.borderedProminent)
+            .disabled(edits == 0 || model.gameIsRunning || model.backupBusy != nil)
+            .help(model.gameIsRunning ? String(localized: "Quit Elder Scrolls Online first")
+                  : String(localized: "Back up, then write the edits to \(kind.fileName) (Command-S)"))
     }
 
     private func form(_ file: GameSettingsFile) -> some View {

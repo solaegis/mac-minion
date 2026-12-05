@@ -219,6 +219,13 @@ final class GameFolderModel {
     var gameSettingsKind: GameSettingsFile.Kind = .user
     /// The field whose edits Edit › Undo takes back as one, while it's the newest undo.
     var draftUndoKey: String?
+    /// Files vs Esc Settings (Gameplay→Accessibility via the companion).
+    var gameSettingsMode: GameSettingsMode = .files
+    var escSettingsPanel: String = GameSettingsCatalog.panels.first ?? "Gameplay"
+    var escSettingsScope: EscSettingsScope = .allCharacters
+    /// Draft desired map; saved into companion requests while ESO is closed.
+    var escSettingsDraft: GameSettingsDesired = GameSettingsDesired()
+    var escSettingsLoaded = false
 
     // MARK: Files (GameFolderModel+Files.swift)
 

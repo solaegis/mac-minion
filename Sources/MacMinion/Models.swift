@@ -185,6 +185,11 @@ final class AppModel {
             Task { await rescan() }
         }
     }
+    /// App Store builds need a user-picked AddOns folder (security-scoped bookmark) before scanning.
+    var needsAddonsFolderAccess: Bool {
+        SecurityScopedFolders.required && !SecurityScopedFolders.hasBookmark(SecurityScopedFolders.addonsKey)
+            && !Store.isOverridden
+    }
     let prefs = Preferences()
 
     // AI
@@ -214,15 +219,27 @@ final class AppModel {
         if Store.isOverridden {
             // A game folder of its own, so the store's files don't show on the Game Folder page.
             addonsFolder = Store.directory.appending(path: "live/AddOns", directoryHint: .isDirectory)
+        } else if let bookmarked = SecurityScopedFolders.access(key: SecurityScopedFolders.addonsKey) {
+            addonsFolder = bookmarked
         } else if let path = UserDefaults.standard.string(forKey: "addons.path") {
             addonsFolder = URL(fileURLWithPath: path, isDirectory: true)
+            // Direct builds: path is enough. App Store: wait for Choose… to grant a bookmark.
         } else {
             addonsFolder = AddonsLocation.live
+        }
+        if !Store.isOverridden {
+            _ = SecurityScopedFolders.access(key: SecurityScopedFolders.backupKey)
         }
         state = Store.loadState()
         watchGame()
         UndoStash.clear()
         MainUndo.onFailure = { [weak self] title, why in self?.undoFailure = UndoFailure(title: title, message: why) }
+    }
+
+    /// Sets the AddOns folder from a user-picked URL and stores a security-scoped bookmark when required.
+    func setAddonsFolderFromPicker(_ url: URL) {
+        SecurityScopedFolders.remember(url, key: SecurityScopedFolders.addonsKey)
+        addonsFolder = url
     }
 
     // MARK: Derived lists

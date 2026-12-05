@@ -33,11 +33,16 @@ extension SelfTest {
         }
         check("test runs don't read or write the real window state", WindowState.store == nil && WindowState.saved == WindowState())
 
-        // S-028 App updates: Sparkle is configured but never starts in test runs.
+        // S-028 App updates: Sparkle on direct builds (never starts in test runs); absent on App Store builds.
+        #if APP_STORE
+        check("App Store builds have no Sparkle feed", Bundle.main.object(forInfoDictionaryKey: "SUFeedURL") == nil)
+        check("App Store builds don't run Sparkle", !AppUpdater.enabled)
+        #else
         check("Sparkle has a feed URL and public key", Bundle.main.object(forInfoDictionaryKey: "SUFeedURL") as? String
               == "https://solaegis.github.io/mac-minion/appcast.xml"
               && (Bundle.main.object(forInfoDictionaryKey: "SUPublicEDKey") as? String)?.count == 44)
         check("Sparkle doesn't run in test runs", !AppUpdater.enabled)
+        #endif
 
         // The agent socket: a CLI that hangs up early must not quit the app.
         var pair: [Int32] = [-1, -1]

@@ -4,6 +4,8 @@ What changed in each MacMinion release. The newest is first.
 
 ## Unreleased
 
+- App Store readiness (not submitted yet): sandboxed `--app-store` build without Sparkle, security-scoped AddOns/backup folders, in-process zip install/restore, StoreKit tip jar, privacy policy page, and dual-channel release notes in `docs/APP-STORE.md`.
+
 ## 0.8.0 — 2026-11-30
 
 - Enable or disable an installed addon for every character from Installed (list, grid, or details): Enabled, Disabled, or Mixed from AddOnSettings.txt; Addons menu and ⌃⌘E; `macminion addons enable` / `addons disable`.

@@ -8,7 +8,7 @@ MacMinion reads the game folder from outside. Some answers exist only inside the
 - **The game rewrites the file when it saves.** MacMinion writes to it only while ESO is closed (it already checks), and only to the `requests` part (see Name lookups).
 - **Load and save cost is paid by the player.** The companion has a size budget (under 300 KB in normal use), caps every list, does its work on events rather than polling, and does nothing in combat.
 - **Nothing about other players beyond what the game shows you,** no chat, and nothing leaves the Mac.
-- **No overlap with addons that already do the job well:** builds and skills (CharacterMarkdown, ESO-Database Export, SuperStar), prices (TTC, MasterMerchant), and collections (CharacterKnowledge). The companion records facts about the game and its addons, not gameplay data.
+- **No overlap with addons that already do the job well:** builds and skills (CharacterMarkdown, ESO-Database Export, SuperStar), prices (TTC, MasterMerchant), and collections (CharacterKnowledge). The companion records facts about the game and its addons. **Exception:** Gameplay→Accessibility Esc Settings that MacMinion writes into `lookups.requests.gameSettings` are applied with `SetSetting` on login (schema 2).
 
 ## Shape
 
@@ -40,9 +40,23 @@ EsoMacMinion_Data =
         ["lookups"]    = { ["requests"] = { ... }, ["answers"] = { ... } },  -- 7. names for IDs
         ["account"]    = { ... },      -- 8. optional: currencies and space
         ["layouts"]    = { ["sv"] = { ... }, ["lam"] = { ... } },  -- 9. SV + LAM layouts
+        ["gameSettings"] = { ... },  -- 10. observed GetSetting values (schema 2+)
     } } },
 }
 ```
+
+### 10. Esc Settings (`gameSettings` + `lookups.requests.gameSettings`), schema 2
+
+MacMinion writes desired Gameplay→Accessibility values (while ESO is closed) into `lookups.requests.gameSettings`:
+
+```lua
+["gameSettings"] = {
+  ["account"] = { ["SETTING_TYPE_IN_WORLD:IN_WORLD_UI_SETTING_HIDE_MOUNT_INVENTORY_UPGRADE"] = "1" },
+  ["characters"] = { ["8796…"] = { ["SETTING_TYPE_IN_WORLD:…"] = "0" } },
+}
+```
+
+On login the companion merges account then the current character, calls `SetSetting`, and samples catalog keys into `gameSettings.characters[id].values`. Choosing All characters in MacMinion strips per-character request forks. Controls/keybinds and `OPTIONS_INVOKE_CALLBACK` buttons stay out of scope.
 
 ## What it records
 

@@ -9371,6 +9371,62 @@
           }
         }
       }
+    },
+    "The zip file is truncated or damaged.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Zip-Datei ist unvollständig oder beschädigt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El archivo zip está incompleto o dañado."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le fichier zip est tronqué ou endommagé."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ZIP-файл обрезан или повреждён."
+          }
+        }
+      }
+    },
+    "The zip uses a compression method MacMinion can't read.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Zip-Datei nutzt ein Kompressionsverfahren, das MacMinion nicht lesen kann."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El zip usa un método de compresión que MacMinion no puede leer."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le zip utilise une méthode de compression que MacMinion ne peut pas lire."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ZIP использует метод сжатия, который MacMinion не умеет читать."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

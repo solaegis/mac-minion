@@ -145,15 +145,11 @@ public enum MinionBackup {
     public static func unpack(_ zip: URL, into work: URL, gameFolder: URL) throws -> [(source: URL, destination: URL)] {
         let fm = FileManager.default
         try fm.createDirectory(at: work, withIntermediateDirectories: true)
-        let p = Process()
-        p.executableURL = URL(fileURLWithPath: "/usr/bin/unzip")
-        p.arguments = ["-o", "-qq", zip.path, "-d", work.path]
-        p.standardOutput = FileHandle.nullDevice
-        p.standardError = FileHandle.nullDevice
-        try p.run()
-        p.waitUntilExit()
-        // unzip exits 1 for warnings such as "stripped absolute path spec": the files are still there.
-        guard p.terminationStatus <= 1 else { throw BackupError.unzip }
+        do {
+            try ZipReader.unzip(zip, to: work)
+        } catch {
+            throw BackupError.unzip
+        }
         var out: [(URL, URL)] = []
         guard let walker = fm.enumerator(at: work, includingPropertiesForKeys: [.isRegularFileKey]) else { return [] }
         for case let url as URL in walker {
@@ -167,16 +163,7 @@ public enum MinionBackup {
 
     /// The entries of a zip, as stored ("Users/me/…/SavedVariables/X.lua"); empty when it can't be read.
     static func entries(_ zip: URL) -> [String] {
-        let p = Process()
-        p.executableURL = URL(fileURLWithPath: "/usr/bin/unzip")
-        p.arguments = ["-Z1", zip.path]
-        let out = Pipe()
-        p.standardOutput = out
-        p.standardError = FileHandle.nullDevice
-        guard (try? p.run()) != nil else { return [] }
-        let data = out.fileHandleForReading.readDataToEndOfFile()
-        p.waitUntilExit()
-        return String(decoding: data, as: UTF8.self).split(separator: "\n").map(String.init).filter { !$0.hasSuffix("/") }
+        (try? ZipReader.entries(in: zip)) ?? []
     }
 
     /// The files a backup holds, as paths under the game folder: "SavedVariables/X.lua", "AddOnSettings.txt".
@@ -188,20 +175,11 @@ public enum MinionBackup {
     /// Returns the unpacked file, or nil when the backup doesn't hold it.
     public static func unpack(_ relative: String, from zip: URL, into work: URL) throws -> URL? {
         guard let entry = entries(zip).first(where: { relativeToGame(Substring($0)) == relative }) else { return nil }
-        try FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
-        let p = Process()
-        p.executableURL = URL(fileURLWithPath: "/usr/bin/unzip")
-        // -o overwrite, -qq quiet; the entry is a pattern to unzip, so its own [ ] * ? are escaped.
-        let pattern = entry.reduce(into: "") { out, c in if "[]*?".contains(c) { out.append("\\") }; out.append(c) }
-        p.arguments = ["-o", "-qq", zip.path, pattern, "-d", work.path]
-        p.standardOutput = FileHandle.nullDevice
-        p.standardError = FileHandle.nullDevice
-        try p.run()
-        p.waitUntilExit()
-        guard p.terminationStatus <= 1 else { throw BackupError.unzip }
-        // unzip strips a leading "/" from absolute entries.
-        let file = work.appending(path: String(entry.drop { $0 == "/" }))
-        return FileManager.default.fileExists(atPath: file.path) ? file : nil
+        do {
+            return try ZipReader.unzip(entry, from: zip, to: work)
+        } catch {
+            throw BackupError.unzip
+        }
     }
 
     /// "Users/me/Documents/Elder Scrolls Online/live/SavedVariables/X.lua" -> "SavedVariables/X.lua".

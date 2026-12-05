@@ -17,8 +17,10 @@ struct MacMinionApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     /// Owned by the delegate, so checks start at launch even when no window opens.
     private var model: AppModel { delegate.model }
+    #if !APP_STORE
     /// MacMinion's own updates (Sparkle). Created at launch so scheduled checks run.
     private let appUpdater = AppUpdater.shared
+    #endif
 
     var body: some Scene {
         Window("MacMinion", id: "main") {
@@ -29,6 +31,9 @@ struct MacMinionApp: App {
                 .overlay { if GridOverlay.enabled { GridOverlay() } }
                 .keepsWindowOpener()
                 .frame(minWidth: MainWindow.minimum.width, minHeight: MainWindow.minimum.height)
+                #if !APP_STORE
+                .onAppear { _ = appUpdater }
+                #endif
         }
         .defaultSize(width: MainWindow.standard.width, height: MainWindow.standard.height)
         .windowToolbarStyle(.unified)

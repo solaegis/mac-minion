@@ -399,6 +399,25 @@ private func addon(_ id: Int, _ dirs: [String], version: String = "1", downloads
     #expect(fm.fileExists(atPath: second.path))
 }
 
+@Test func zipReaderRoundTripsWriterAndAddonLayout() throws {
+    let fm = FileManager.default
+    let root = fm.temporaryDirectory.appending(path: "mm-zip-\(UUID().uuidString)")
+    defer { try? fm.removeItem(at: root) }
+    try fm.createDirectory(at: root, withIntermediateDirectories: true)
+    let zip = root.appending(path: "addon.zip")
+    try ZipWriter.write([
+        .init(name: "HarvestMap/HarvestMap.txt", data: Data("## Title: HarvestMap\n".utf8), modified: .now),
+        .init(name: "HarvestMap/HarvestMap.lua", data: Data("return {}\n".utf8), modified: .now),
+    ], to: zip)
+    let names = try ZipReader.entries(in: zip)
+    #expect(Set(names) == ["HarvestMap/HarvestMap.txt", "HarvestMap/HarvestMap.lua"])
+    let dest = root.appending(path: "out")
+    try ZipReader.unzip(zip, to: dest)
+    #expect(try String(contentsOf: dest.appending(path: "HarvestMap/HarvestMap.txt"), encoding: .utf8) == "## Title: HarvestMap\n")
+    let one = try ZipReader.unzip("HarvestMap/HarvestMap.lua", from: zip, to: root.appending(path: "one"))
+    #expect(try String(contentsOf: one!, encoding: .utf8) == "return {}\n")
+}
+
 @Test func backupsRoundTripInMinionsFormat() throws {
     let fm = FileManager.default
     let root = fm.temporaryDirectory.appending(path: "mm-backup-\(UUID().uuidString)")

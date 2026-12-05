@@ -1,5 +1,38 @@
+import AppKit
 import MacMinionKit
 import SwiftUI
+
+/// First-run sheet for the Mac App Store build: the sandbox needs a user-picked AddOns folder.
+struct AddOnsAccessSheet: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Space.lg) {
+            Text("Choose Your AddOns Folder").font(.title2.bold())
+            Text("MacMinion needs access to Elder Scrolls Online's AddOns folder to install and update addons. Choose the Live or PTS AddOns folder once; MacMinion remembers it.")
+                .foregroundStyle(.secondary)
+            HStack {
+                Button("Live AddOns…") { pick(AddonsLocation.live) }
+                    .keyboardShortcut(.defaultAction)
+                Button("PTS AddOns…") { pick(AddonsLocation.pts) }
+                Spacer()
+                Button("Choose Other…") { pick(nil) }
+            }
+        }
+        .padding(Space.xl)
+        .frame(width: 480)
+        .noInitialFocus()
+        .interactiveDismissDisabled()
+    }
+
+    private func pick(_ preset: URL?) {
+        if let url = SecurityScopedFolders.pickFolder(startingAt: preset ?? AddonsLocation.live,
+                                                      prompt: String(localized: "Use Folder"),
+                                                      key: SecurityScopedFolders.addonsKey) {
+            model.setAddonsFolderFromPicker(url)
+        }
+    }
+}
 
 struct ContentView: View {
     @Environment(AppModel.self) private var model
@@ -59,6 +92,13 @@ struct ContentView: View {
         }
         .sheet(item: $model.addonImagePreview) { preview in
             PreviewImageSheet(name: preview.name, url: preview.url)
+        }
+        .sheet(isPresented: Binding(
+            get: { model.needsAddonsFolderAccess },
+            set: { _ in }
+        )) {
+            AddOnsAccessSheet()
+                .environment(model)
         }
         .task {
             await Launch.run(model)

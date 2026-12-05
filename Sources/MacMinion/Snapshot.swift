@@ -149,6 +149,12 @@ enum Snapshot {
                         try? await Task.sleep(for: .seconds(1))
                         await capture(to: "\(dir)/gameFolder-game-settings-addons-\(mode).png")
                         model.gameFolder.gameSettingsKind = .user
+                        model.gameFolder.gameSettingsMode = .escOptions
+                        model.gameFolder.loadEscSettings()
+                        model.gameFolder.escSettingsPanel = "Gameplay"
+                        try? await Task.sleep(for: .seconds(1))
+                        await capture(to: "\(dir)/gameFolder-esc-settings-\(mode).png")
+                        model.gameFolder.gameSettingsMode = .files
                         // The Inspector as it first opens, before a file is chosen.
                         model.gameFolder.inspectorFile = nil
                         model.gameFolder.tab = .inspector

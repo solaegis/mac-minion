@@ -1,0 +1,35 @@
+<!-- title: Privacy Policy -->
+<!-- description: How MacMinion handles data on your Mac and what optional AI providers may receive. -->
+
+<h1>Privacy Policy</h1>
+<p class="lede">MacMinion is a native macOS app for managing Elder Scrolls Online addons. This page describes what data stays on your Mac, what leaves it, and how optional AI features work. Last updated 30 November 2026.</p>
+
+<h2>Who we are</h2>
+<p>MacMinion is made by solaegis (Lewis Vavasour). Contact: open an issue on <a href="https://github.com/solaegis/mac-minion/issues">GitHub</a> or use the support link in the app.</p>
+
+<h2>Data on your Mac</h2>
+<ul>
+  <li><strong>App settings and caches</strong> live in your MacMinion Application Support folder (or a test folder when set for development).</li>
+  <li><strong>API keys</strong> for Claude or OpenAI are stored in the macOS Keychain, not in plain preferences.</li>
+  <li><strong>AddOns, SavedVariables, and backups</strong> are files you already keep for Elder Scrolls Online. MacMinion reads and writes them only in folders you choose (on the Mac App Store build, after you grant access with Choose…).</li>
+  <li>MacMinion does not operate an account system and does not upload your game files to solaegis servers. There is no MacMinion cloud backend.</li>
+</ul>
+
+<h2>Network use</h2>
+<ul>
+  <li><strong>ESOUI / MMOUI</strong> catalog and download hosts, to list, install, and update addons.</li>
+  <li><strong>App updates (direct download builds only)</strong> check a Sparkle feed on GitHub Pages. Mac App Store builds update only through Apple.</li>
+  <li><strong>Optional AI</strong> (off by default unless Apple Intelligence is available on first launch): requests go to the provider you pick (Apple on-device, Ollama on this Mac, Anthropic, or OpenAI). You control keys and whether saved values may be sent.</li>
+</ul>
+
+<h2>Optional AI and SavedVariables</h2>
+<p>Ask About Your Game Folder and Explain with AI can send saved values to the provider you configured, only after you allow it for the session (or if you turn that permission off entirely in Settings → AI). Naming keys and similar features that send only addon source code do not require that permission.</p>
+
+<h2>Purchases and tips</h2>
+<p>The Mac App Store listing is free. Optional tip purchases, when offered, use Apple In-App Purchase. Apple processes payment. Tips unlock nothing in the app. Direct (non-App Store) builds may link to Buy Me a Coffee outside the app; that is optional and unlocks nothing.</p>
+
+<h2>Children</h2>
+<p>MacMinion is not directed at children under 13.</p>
+
+<h2>Changes</h2>
+<p>Material changes to this policy will be reflected on this page and noted in the app’s release notes when needed.</p>

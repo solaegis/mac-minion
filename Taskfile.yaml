@@ -43,6 +43,11 @@ tasks:
     cmds:
       - ./build.sh --debug {{.CLI_ARGS}}
 
+  build:appstore:
+    desc: Mac App Store flavor build (sandbox, no Sparkle); use -- --package dist for a .pkg
+    cmds:
+      - ./build.sh --app-store {{.CLI_ARGS}}
+
   test:
     desc: Run unit tests (scratch path outside the repo)
     cmds:

@@ -430,6 +430,39 @@ extension SelfTest {
             check("backups keep MachineSettings.txt too", MinionBackup.files(in: zip).contains("MachineSettings.txt"),
                   "\(MinionBackup.files(in: zip).filter { !$0.hasPrefix("SavedVariables") })")
         }
+
+        // Esc Settings (Gameplay→Accessibility) via companion requests.
+        check("Esc Settings catalog includes Gameplay and Nameplates",
+              GameSettingsCatalog.entries(panel: "Gameplay").contains { $0.key.contains("HIDE_MOUNT_INVENTORY") }
+              && !GameSettingsCatalog.entries(panel: "Nameplates").isEmpty,
+              "\(GameSettingsCatalog.all.count) catalog rows")
+        model.gameFolder.gameSettingsMode = .escOptions
+        model.gameFolder.loadEscSettings()
+        let mountKey = "SETTING_TYPE_IN_WORLD:IN_WORLD_UI_SETTING_HIDE_MOUNT_INVENTORY_UPGRADE"
+        model.gameFolder.escSettingsScope = .allCharacters
+        model.gameFolder.setEscSetting(mountKey, to: "1")
+        model.gameFolder.escSettingsScope = .character("8796093036412335")
+        model.gameFolder.setEscSetting(mountKey, to: "0")
+        check("per-character Esc Setting leaves account alone",
+              model.gameFolder.escSettingsDraft.account[mountKey] == "1"
+              && model.gameFolder.escSettingsDraft.characters["8796093036412335"]?[mountKey] == "0")
+        model.gameFolder.setEscSettingsScope(.allCharacters, clearCharacterOverrides: true)
+        check("All characters clears per-character Esc Setting forks",
+              model.gameFolder.escSettingsDraft.characters.isEmpty
+              && model.gameFolder.escSettingsDraft.account[mountKey] == "1")
+        model.simulatesRunningGame = true
+        await model.gameFolder.saveEscSettings()
+        check("saving Esc Settings refuses while the game runs",
+              model.gameFolder.escSettingsEdits > 0
+              && (model.gameFolder.errorMessage?.contains("Quit Elder Scrolls Online") == true),
+              model.gameFolder.errorMessage ?? "no error")
+        model.simulatesRunningGame = false
+        await model.gameFolder.saveEscSettings()
+        let desired = model.companionSnapshot?.gameSettingsDesired
+        check("saving Esc Settings writes companion requests",
+              desired?.account[mountKey] == "1" && (desired?.characters.isEmpty ?? false),
+              "\(desired?.account[mountKey] ?? "nil") chars=\(desired?.characters.keys.sorted() ?? [])")
+        model.gameFolder.gameSettingsMode = .files
     }
 
     /// An account's megaservers and one megaserver's characters (S-061).

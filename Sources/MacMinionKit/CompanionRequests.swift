@@ -66,6 +66,127 @@ public enum CompanionRequests {
         .companionLookups,
     ]
 
+    /// Writes `lookups.requests.gameSettings` (account + per-character maps) in every `$AccountWide` table.
+    /// Other request keys are kept. Returns true when the file changed.
+    @discardableResult
+    public static func writeGameSettings(_ desired: GameSettingsDesired, savedVariables folder: URL) throws -> Bool {
+        let fm = FileManager.default
+        guard let url = CompanionData.fileNames.map({ folder.appending(path: $0) }).first(where: { fm.fileExists(atPath: $0.path) })
+        else { return false }
+        let stamp = try SavedVariablesWrite.Stamp.read(url: url)
+        guard let root = SVDocument.parse(stamp.data).variables.first(where: { $0.key == .string(CompanionData.variable) })?.value.table
+        else { return false }
+        let current = requestedGameSettings(in: root) ?? GameSettingsDesired()
+        guard current != desired else { return false }
+        guard let updated = applyGameSettings(desired, to: stamp.data) else {
+            throw SavedVariablesWrite.Refusal.unintendedChanges
+        }
+        guard updated != stamp.data else { return false }
+        try SavedVariablesWrite.write(updated, to: url, previouslyRead: stamp, allowed: allowedWritePaths)
+        return true
+    }
+
+    /// The file's bytes with `requests.gameSettings` set; other request keys kept.
+    public static func applyGameSettings(_ desired: GameSettingsDesired, to data: Data) -> Data? {
+        let doc = SVDocument.parse(data)
+        guard doc.error == nil,
+              let root = doc.variables.first(where: { $0.key == .string(CompanionData.variable) })?.value.table else { return nil }
+        var edits: [(range: Range<Int>, text: String)] = []
+        for profile in root.entries {
+            for account in profile.value.table?.entries ?? [] {
+                guard let wide = account.value.table?.entries.first(where: { $0.key == .string("$AccountWide") })?.value.table else { continue }
+                let lookupsEntry = wide.entries.first { $0.key == .string("lookups") }
+                if let lookups = lookupsEntry?.value.table {
+                    if let requestsEntry = lookups.entries.first(where: { $0.key == .string("requests") }) {
+                        let kept = (requestsEntry.value.table?.entries ?? []).filter {
+                            guard case .string(let name) = $0.key else { return true }
+                            return name != "gameSettings"
+                        }
+                        let body = gameSettingsRequestTable(desired)
+                        var parts = kept.map { "\(key($0.key)) = \(value($0.value))" }
+                        parts.append(body)
+                        edits.append((requestsEntry.span, "[\"requests\"] = { " + parts.joined(separator: ", ") + ", }"))
+                    } else {
+                        let at = lookups.span.lowerBound + 1
+                        edits.append((at..<at, "\n[\"requests\"] = { \(gameSettingsRequestTable(desired)), },"))
+                    }
+                } else if lookupsEntry == nil {
+                    let at = wide.span.lowerBound + 1
+                    edits.append((at..<at, "\n[\"lookups\"] = { [\"requests\"] = { \(gameSettingsRequestTable(desired)), }, [\"answers\"] = {}, },"))
+                }
+            }
+        }
+        guard !edits.isEmpty else { return nil }
+        var bytes = [UInt8](data)
+        for edit in edits.sorted(by: { $0.range.lowerBound > $1.range.lowerBound }) {
+            bytes.replaceSubrange(edit.range, with: Array(edit.text.utf8))
+        }
+        let updated = Data(bytes)
+        let after = SVDocument.parse(updated)
+        guard after.error == nil,
+              LuaCompare.onlyAllowedPathsDiffer(old: doc, new: after, allowed: allowedWritePaths) else { return nil }
+        return updated
+    }
+
+    /// Desired game settings as stored in every `$AccountWide` requests table, or nil when blocks disagree.
+    public static func requestedGameSettings(in root: LuaTable) -> GameSettingsDesired? {
+        var found: GameSettingsDesired?
+        for profile in root.entries {
+            for account in profile.value.table?.entries ?? [] {
+                guard let wide = account.value.table?.entries.first(where: { $0.key == .string("$AccountWide") })?.value.table else { continue }
+                let table = wide["lookups"]?.table?["requests"]?.table?["gameSettings"]?.table
+                let desired = parseDesired(table)
+                if let found, found != desired { return nil }
+                found = desired
+            }
+        }
+        return found
+    }
+
+    private static func parseDesired(_ table: LuaTable?) -> GameSettingsDesired {
+        guard let table else { return GameSettingsDesired() }
+        var desired = GameSettingsDesired()
+        for entry in table["account"]?.table?.entries ?? [] {
+            guard case .string(let k) = entry.key, let v = entry.value.string ?? textValue(entry.value) else { continue }
+            desired.account[k] = v
+        }
+        for entry in table["characters"]?.table?.entries ?? [] {
+            guard case .string(let id) = entry.key, let map = entry.value.table else { continue }
+            var values: [String: String] = [:]
+            for row in map.entries {
+                guard case .string(let k) = row.key, let v = row.value.string ?? textValue(row.value) else { continue }
+                values[k] = v
+            }
+            if !values.isEmpty { desired.characters[id] = values }
+        }
+        return desired
+    }
+
+    private static func textValue(_ value: LuaValue) -> String? {
+        switch value {
+        case .string(let s): return s
+        case .integer(let n): return String(n)
+        case .number(let d): return String(d)
+        case .bool(let b): return b ? "1" : "0"
+        default: return nil
+        }
+    }
+
+    private static func gameSettingsRequestTable(_ desired: GameSettingsDesired) -> String {
+        var parts = ["[\"account\"] = " + stringMap(desired.account)]
+        var charParts: [String] = []
+        for id in desired.characters.keys.sorted() {
+            charParts.append("[\(quote(id))] = " + stringMap(desired.characters[id] ?? [:]))
+        }
+        parts.append("[\"characters\"] = " + (charParts.isEmpty ? "{}" : "{ " + charParts.joined(separator: ", ") + ", }"))
+        return "[\"gameSettings\"] = { " + parts.joined(separator: ", ") + ", }"
+    }
+
+    private static func stringMap(_ map: [String: String]) -> String {
+        let parts = map.keys.sorted().map { "[\(quote($0))] = \(quote(map[$0] ?? ""))" }
+        return parts.isEmpty ? "{}" : "{ " + parts.joined(separator: ", ") + ", }"
+    }
+
     /// Keys rewritten this write: always svGlobals; lamPanels only when the caller passes them; name kinds only when present in `nameIDs`.
     private static func rewrittenRequestKeys(nameIDs: [String: [Int]], rewritePanels: Bool) -> Set<String> {
         var keys = Set(["svGlobals"]).union(nameIDs.keys)

@@ -2,6 +2,8 @@
 
 How to cut and publish a new MacMinion release. The GitHub Actions workflow in [`.github/workflows/release.yaml`](.github/workflows/release.yaml) does the build, signing, GitHub Release, Sparkle feed, and docs redeploy when you push a version tag. This file is the checklist before and after that tag.
 
+MacMinion ships two channels when App Store is live: **direct** (this checklist + Sparkle) and **Mac App Store** (sandboxed build). Engineering prep and Connect steps live in [`docs/APP-STORE.md`](docs/APP-STORE.md). Do not submit to App Store Connect until the agreed full release (target `v1.0.0`).
+
 ## Versioning
 
 - Tags are semantic: `vMAJOR.MINOR.PATCH` (for example `v0.6.0`). The historical first ship was `v0.5`; keep that tag as-is.
@@ -114,8 +116,18 @@ Drafts and venue notes live in [`docs/LAUNCH-KIT.md`](docs/LAUNCH-KIT.md). They 
 docs + CHANGELOG → push main → CI green → tag vX.Y.Z → Release workflow → feed PR merge → Pages
 ```
 
+## Mac App Store (full release only)
+
+After the direct channel for `vX.Y.Z` is green, and only when that version is the agreed App Store debut (or a later MAS update):
+
+1. `task build:appstore -- --package dist` with Apple Distribution + Installer identities (`SIGN_IDENTITY`, `SIGN_INSTALLER_IDENTITY`).
+2. Confirm tip IAPs exist in App Store Connect (`docs/APP-STORE.md`).
+3. Upload `dist/MacMinion.pkg`, attach the privacy URL, screenshots, and review notes.
+4. Submit for review. Direct Sparkle users are unaffected.
+
 ## Related
 
 - [`CHANGELOG.md`](CHANGELOG.md) — release notes source
+- [`docs/APP-STORE.md`](docs/APP-STORE.md) — MAS build flavor, Connect checklist, review notes
 - [`docs/LAUNCH-KIT.md`](docs/LAUNCH-KIT.md) — repo About, topics, off-GitHub drafts
 - [`SECURITY.md`](SECURITY.md) — only the latest release gets fixes

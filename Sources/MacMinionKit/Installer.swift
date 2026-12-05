@@ -105,14 +105,11 @@ public struct Installer: Sendable {
     }
 
     static func unzip(_ zip: URL, to dest: URL) throws {
-        let p = Process()
-        p.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
-        p.arguments = ["-x", "-k", zip.path, dest.path]
-        p.standardOutput = FileHandle.nullDevice
-        p.standardError = FileHandle.nullDevice
-        try p.run()
-        p.waitUntilExit()
-        guard p.terminationStatus == 0 else { throw InstallError.unzip }
+        do {
+            try ZipReader.unzip(zip, to: dest)
+        } catch {
+            throw InstallError.unzip
+        }
     }
 }
 

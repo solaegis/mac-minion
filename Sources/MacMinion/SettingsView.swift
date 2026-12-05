@@ -94,8 +94,8 @@ struct GeneralSettings: View {
                     .help(model.addonsFolder.path(percentEncoded: false))
             }
             HStack {
-                Button("Live") { model.addonsFolder = AddonsLocation.live }
-                Button("PTS") { model.addonsFolder = AddonsLocation.pts }
+                Button("Live") { pickPreset(AddonsLocation.live) }
+                Button("PTS") { pickPreset(AddonsLocation.pts) }
                 Spacer()
                 Button("Show in Finder") { model.showInFinder() }
                 Button("Choose…", action: choose)
@@ -103,7 +103,10 @@ struct GeneralSettings: View {
         } header: {
             Text("AddOns Folder")
         } footer: {
-            Text("NA and EU share the live folder.").foregroundStyle(.secondary)
+            Text(SecurityScopedFolders.required
+                 ? String(localized: "NA and EU share the live folder. On the Mac App Store build, Choose… (or confirm Live/PTS once) grants MacMinion access.")
+                 : String(localized: "NA and EU share the live folder."))
+                .foregroundStyle(.secondary)
         }
         Section {
             if model.companionInstalled {
@@ -167,6 +170,7 @@ struct GeneralSettings: View {
             Text(String(localized: "Open in Editor opens SavedVariables, settings, and other game files here. With the default app, a file no app opens goes to TextEdit."))
                 .foregroundStyle(.secondary)
         }
+        TipJarSettings()
         Section {
             Toggle("Show in menu bar", isOn: $prefs.showMenuBarItem)
             Toggle("Open at login", isOn: $openAtLogin)
@@ -174,6 +178,10 @@ struct GeneralSettings: View {
             if let loginError {
                 Text(loginError).font(.caption).foregroundStyle(Palette.negative)
             }
+            #if !APP_STORE
+            Link("Buy Me a Coffee", destination: AppDistribution.buyMeACoffee)
+            #endif
+            Link("Privacy Policy", destination: Docs.privacy)
         } header: {
             Text("App")
         } footer: {
@@ -218,12 +226,24 @@ struct GeneralSettings: View {
     }
 
     private func choose() {
-        let panel = NSOpenPanel()
-        panel.canChooseDirectories = true
-        panel.canChooseFiles = false
-        panel.directoryURL = model.addonsFolder
-        panel.prompt = String(localized: "Use Folder")
-        if panel.runModal() == .OK, let url = panel.url { model.addonsFolder = url }
+        if let url = SecurityScopedFolders.pickFolder(startingAt: model.addonsFolder,
+                                                      prompt: String(localized: "Use Folder"),
+                                                      key: SecurityScopedFolders.addonsKey) {
+            model.setAddonsFolderFromPicker(url)
+        }
+    }
+
+    /// Live/PTS: direct builds set the path; App Store builds open a panel at that folder so the user grants access.
+    private func pickPreset(_ url: URL) {
+        if SecurityScopedFolders.required {
+            if let picked = SecurityScopedFolders.pickFolder(startingAt: url,
+                                                             prompt: String(localized: "Use Folder"),
+                                                             key: SecurityScopedFolders.addonsKey) {
+                model.setAddonsFolderFromPicker(picked)
+            }
+        } else {
+            model.addonsFolder = url
+        }
     }
 }
 

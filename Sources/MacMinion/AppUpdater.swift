@@ -1,11 +1,15 @@
 import AppKit
 import Combine
-import Sparkle
 import SwiftUI
+#if !APP_STORE
+import Sparkle
+#endif
 
+#if !APP_STORE
 /// MacMinion's own updates, through Sparkle 2. The feed (SUFeedURL) and the public EdDSA key
 /// (SUPublicEDKey) are in Info.plist; an update installs only when its EdDSA signature checks out.
 /// Not started in test or snapshot runs, or when the binary runs outside its .app.
+/// Omitted from Mac App Store builds (Guideline 2.4.5(vii): updates must come from the store).
 final class AppUpdater: ObservableObject {
     static let shared = AppUpdater()
 
@@ -34,9 +38,30 @@ final class AppUpdater: ObservableObject {
         return build.isEmpty ? short : "\(short) (\(build))"
     }
 }
+#else
+/// App Store builds have no Sparkle; version comes from the bundle only.
+enum AppUpdater {
+    static var enabled: Bool { false }
+    static var versionString: String {
+        let info = Bundle.main.infoDictionary ?? [:]
+        let short = info["CFBundleShortVersionString"] as? String ?? "dev"
+        let build = info["CFBundleVersion"] as? String ?? ""
+        return build.isEmpty ? short : "\(short) (\(build))"
+    }
+}
+#endif
 
 /// "Check for MacMinion Updates…" in the app menu. Named apart from the addon "Check for Updates" (Command-R).
 struct CheckForAppUpdatesButton: View {
+    var body: some View {
+        #if !APP_STORE
+        CheckForAppUpdatesButtonBody()
+        #endif
+    }
+}
+
+#if !APP_STORE
+private struct CheckForAppUpdatesButtonBody: View {
     @ObservedObject private var updater = AppUpdater.shared
 
     var body: some View {
@@ -44,9 +69,27 @@ struct CheckForAppUpdatesButton: View {
             .disabled(!updater.canCheckForUpdates)
     }
 }
+#endif
 
 /// Settings > Updates: MacMinion's own version and update settings, next to the addon ones.
 struct AppUpdateSettings: View {
+    var body: some View {
+        #if APP_STORE
+        Section {
+            LabeledContent("Version", value: AppUpdater.versionString)
+            Text("MacMinion updates come from the Mac App Store.")
+                .foregroundStyle(.secondary)
+        } header: {
+            Text("MacMinion")
+        }
+        #else
+        AppUpdateSettingsSparkle()
+        #endif
+    }
+}
+
+#if !APP_STORE
+private struct AppUpdateSettingsSparkle: View {
     @ObservedObject private var app = AppUpdater.shared
     @State private var automaticChecks = AppUpdater.shared.updater.automaticallyChecksForUpdates
     @State private var automaticDownloads = AppUpdater.shared.updater.automaticallyDownloadsUpdates
@@ -74,6 +117,7 @@ struct AppUpdateSettings: View {
         }
     }
 }
+#endif
 
 /// The documentation site (GitHub Pages) and where each part of the app is explained.
 enum Docs {
@@ -89,6 +133,7 @@ enum Docs {
 
     static var home: URL { base }
     static var cli: URL { page("cli.html") }
+    static var privacy: URL { page("privacy.html") }
 
     static func page(for sidebar: SidebarItem?) -> URL {
         switch sidebar ?? .overview {
@@ -122,8 +167,11 @@ struct HelpCommands: Commands {
             Button("Help for This Page") { Docs.open(Docs.page(for: model.sidebar)) }
                 .keyboardShortcut("?", modifiers: [.command, .option])
             Button("Command-Line Reference") { Docs.open(Docs.cli) }
+            Button("Privacy Policy") { Docs.open(Docs.privacy) }
             Divider()
+            #if !APP_STORE
             Button("Release Notes") { Docs.open(Docs.releases) }
+            #endif
             Button("Report an Issue") { Docs.open(Docs.issues) }
         }
     }

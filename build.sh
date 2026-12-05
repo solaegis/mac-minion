@@ -3,10 +3,13 @@
 # Build products live in ~/Library/Developer/MacMinion, outside the repo
 # (and outside Dropbox or iCloud, which would try to sync them).
 #
-# Usage: ./build.sh                 release build, install
+# Usage: ./build.sh                 release build, install (direct / Sparkle)
 #        ./build.sh --debug         debug build, install
 #        ./build.sh --open          install, then quit the running copy and open the new one
 #        ./build.sh --package <dir> write MacMinion.app to <dir>, skip home install and PATH symlink
+#        ./build.sh --app-store     Mac App Store flavor: sandbox entitlements, no Sparkle
+#                                   With --package, also writes MacMinion.pkg when an Installer
+#                                   identity is available (SIGN_INSTALLER_IDENTITY).
 #
 # Env:   MACMINION_VERSION  CFBundleShortVersionString (default: latest v* git tag, else 0.1)
 #        MACMINION_BUILD    CFBundleVersion (default date, or GITHUB_RUN_NUMBER in CI)
@@ -14,17 +17,20 @@
 #        SIGN_KEYCHAIN      keychain file to sign from (tests, CI), instead of the search list
 #        SIGN_IDENTITY      codesign identity; default Apple Development, then "MacMinion Local"
 #                           (tools/make-signing-identity.sh), else ad hoc (-)
+#        SIGN_INSTALLER_IDENTITY  productbuild identity for the App Store .pkg
+#        MACMINION_APP_STORE=1    same as --app-store (also set by that flag)
 set -euo pipefail
 here=${0:A:h}
 name="MacMinion"
-scratch="$HOME/Library/Developer/$name/build"
 config=release
 open=0
 package_dir=""
+app_store=0
 while (( $# )); do
   case "$1" in
     --debug) config=debug ;;
     --open) open=1 ;;
+    --app-store) app_store=1 ;;
     --package)
       shift
       package_dir="${1:-}"
@@ -34,6 +40,15 @@ while (( $# )); do
   esac
   shift
 done
+
+[[ "${MACMINION_APP_STORE:-}" == "1" ]] && app_store=1
+if (( app_store )); then
+  export MACMINION_APP_STORE=1
+  scratch="$HOME/Library/Developer/$name/build-appstore"
+else
+  unset MACMINION_APP_STORE || true
+  scratch="$HOME/Library/Developer/$name/build"
+fi
 
 if [[ -z "${MACMINION_VERSION:-}" ]]; then
   version="$(git -C "$here" describe --tags --match 'v*' --abbrev=0 2>/dev/null || true)"
@@ -98,6 +113,13 @@ rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp "$bin" "$app/Contents/MacOS/$name"
 sed -e "s/__VERSION__/${version}/" -e "s/__BUILD__/${build}/" "$here/Info.plist.in" > "$app/Contents/Info.plist"
+if (( app_store )); then
+  # Guideline 2.4.5(vii): no external updater. Drop Sparkle keys from the MAS Info.plist.
+  /usr/libexec/PlistBuddy -c 'Delete :SUFeedURL' "$app/Contents/Info.plist" 2>/dev/null || true
+  /usr/libexec/PlistBuddy -c 'Delete :SUPublicEDKey' "$app/Contents/Info.plist" 2>/dev/null || true
+  /usr/libexec/PlistBuddy -c 'Delete :SUEnableAutomaticChecks' "$app/Contents/Info.plist" 2>/dev/null || true
+  /usr/libexec/PlistBuddy -c 'Delete :SUScheduledCheckInterval' "$app/Contents/Info.plist" 2>/dev/null || true
+fi
 # The icon: Icon/AppIcon.icon -> Resources/Assets.car + AppIcon.icns, rebuilt when it changed.
 if [[ -d "$here/Icon/AppIcon.icon" ]]; then
   car="$here/Resources/Assets.car"
@@ -202,34 +224,67 @@ companion_src="$(cd "$here/../eso-mac-minion" 2>/dev/null && pwd || true)"
 if [[ -f "$companion_src/EsoMacMinion.txt" ]]; then
   dest="$app/Contents/Resources/EsoMacMinion"
   mkdir -p "$dest"
-  version="$(git -C "$companion_src" describe --tags --always 2>/dev/null || echo dev)"
-  sed -e "s/@project-version@/${version}/" -e "s/@addon-build-version@/$(date +%Y%m%d)/" \
+  companion_version="$(git -C "$companion_src" describe --tags --always 2>/dev/null || echo dev)"
+  sed -e "s/@project-version@/${companion_version}/" -e "s/@addon-build-version@/$(date +%Y%m%d)/" \
     "$companion_src/EsoMacMinion.txt" > "$dest/EsoMacMinion.txt"
   ditto "$companion_src/src" "$dest/src"
 fi
-# Sparkle, for app updates: SwiftPM leaves the framework next to the binary.
-fw_src="$scratch/$config/Sparkle.framework"
-[[ -d "$fw_src" ]] || { echo "build failed: no Sparkle.framework in $scratch/$config"; exit 1; }
-mkdir -p "$app/Contents/Frameworks"
-ditto "$fw_src" "$app/Contents/Frameworks/Sparkle.framework"
+
 xattr -cr "$app"
 # SIGN_KEYCHAIN signs from one keychain (tests, CI) instead of the search list.
 kc_args=()
 [[ -n "${SIGN_KEYCHAIN:-}" ]] && kc_args=(--keychain "$SIGN_KEYCHAIN")
 sign() { codesign --force "${kc_args[@]}" --sign "$identity" "$@" 2>&1 | grep -v "replacing existing signature" || true; }
-# Inside-out, never --deep (Sparkle's sandboxing guide): its helpers, the framework, then the app.
-fw="$app/Contents/Frameworks/Sparkle.framework/Versions/B"
-sign -o runtime "$fw/XPCServices/Installer.xpc"
-sign -o runtime --preserve-metadata=entitlements "$fw/XPCServices/Downloader.xpc"
-sign -o runtime "$fw/Autoupdate"
-sign -o runtime "$fw/Updater.app"
-sign -o runtime "$app/Contents/Frameworks/Sparkle.framework"
-sign "$app"
+
+if (( app_store )); then
+  # Sandbox entitlements are required for App Store Connect. Local --app-store installs
+  # omit them so selftest/snap can use APP_STORE=/tmp (kernel sandbox would deny that path).
+  # Force sandbox locally with MACMINION_APP_STORE_SANDBOX=1.
+  if [[ -n $package_dir || -n "${APP_DEST:-}" || "${MACMINION_APP_STORE_SANDBOX:-}" == "1" ]]; then
+    entitlements="$here/MacMinion.AppStore.entitlements"
+    sign -o runtime --entitlements "$entitlements" "$app"
+  else
+    sign "$app"
+    echo "note: App Store flavor without sandbox entitlements (local). Use --package or MACMINION_APP_STORE_SANDBOX=1 for a sandboxed sign."
+  fi
+else
+  # Sparkle, for app updates: SwiftPM leaves the framework next to the binary.
+  fw_src="$scratch/$config/Sparkle.framework"
+  [[ -d "$fw_src" ]] || { echo "build failed: no Sparkle.framework in $scratch/$config"; exit 1; }
+  mkdir -p "$app/Contents/Frameworks"
+  ditto "$fw_src" "$app/Contents/Frameworks/Sparkle.framework"
+  # Inside-out, never --deep (Sparkle's sandboxing guide): its helpers, the framework, then the app.
+  fw="$app/Contents/Frameworks/Sparkle.framework/Versions/B"
+  sign -o runtime "$fw/XPCServices/Installer.xpc"
+  sign -o runtime --preserve-metadata=entitlements "$fw/XPCServices/Downloader.xpc"
+  sign -o runtime "$fw/Autoupdate"
+  sign -o runtime "$fw/Updater.app"
+  sign -o runtime "$app/Contents/Frameworks/Sparkle.framework"
+  sign "$app"
+fi
 codesign --verify --strict "$app" || { echo "build failed: the signature doesn't verify"; exit 1; }
-echo "installed $app (signed: ${identity}, version: ${version})"
+if (( app_store )); then flavor=app-store; else flavor=direct; fi
+echo "installed $app (signed: ${identity}, version: ${version}, flavor: ${flavor})"
 if [[ "$identity" == "-" && -z "${GITHUB_ACTIONS:-}" ]]; then
   echo "note: signed ad hoc, so macOS asks for Documents access after every build."
   echo "      Run tools/make-signing-identity.sh once to stop that."
+fi
+
+# App Store installer package (upload with Transporter / altool). Needs a Mac Installer Distribution identity.
+if (( app_store )) && [[ -n $package_dir ]]; then
+  pkg="$package_dir/$name.pkg"
+  installer_id="${SIGN_INSTALLER_IDENTITY:-}"
+  if [[ -z "$installer_id" ]]; then
+    installer_id=$(security find-identity -v -p basic 2>/dev/null \
+      | grep -m1 -o '"3rd Party Mac Developer Installer: [^"]*"' | tr -d '"' || true)
+  fi
+  if [[ -n "$installer_id" ]]; then
+    productbuild --component "$app" /Applications --sign "$installer_id" "$pkg"
+    echo "wrote $pkg (installer: ${installer_id})"
+  else
+    echo "note: no 3rd Party Mac Developer Installer identity; skipped $name.pkg"
+    echo "      Set SIGN_INSTALLER_IDENTITY when packaging for App Store Connect."
+  fi
 fi
 
 # The CLI: the app binary under a short name on PATH (bama agent-cli skill).

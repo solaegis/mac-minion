@@ -29034,6 +29034,902 @@
           }
         }
       }
+    },
+    "Buy Me a Coffee": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buy Me a Coffee"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invítame a un café"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offrez-moi un café"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Угостить кофе"
+          }
+        }
+      }
+    },
+    "Choose Other…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anderen wählen…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elegir otro…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisir un autre…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выбрать другой…"
+          }
+        }
+      }
+    },
+    "Choose Your AddOns Folder": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AddOns-Ordner wählen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige tu carpeta AddOns"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisissez votre dossier AddOns"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выберите папку AddOns"
+          }
+        }
+      }
+    },
+    "Live AddOns…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Live-AddOns…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AddOns Live…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AddOns Live…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AddOns Live…"
+          }
+        }
+      }
+    },
+    "Loading tips…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trinkgelder werden geladen…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cargando propinas…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chargement des pourboires…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Загрузка чаевых…"
+          }
+        }
+      }
+    },
+    "MacMinion needs access to Elder Scrolls Online's AddOns folder to install and update addons. Choose the Live or PTS AddOns folder once; MacMinion remembers it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MacMinion braucht Zugriff auf den AddOns-Ordner von Elder Scrolls Online, um Addons zu installieren und zu aktualisieren. Wähle einmal den Live- oder PTS-AddOns-Ordner; MacMinion merkt ihn sich."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MacMinion necesita acceso a la carpeta AddOns de Elder Scrolls Online para instalar y actualizar addons. Elige una vez la carpeta AddOns de Live o PTS; MacMinion la recuerda."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MacMinion a besoin d'accéder au dossier AddOns d'Elder Scrolls Online pour installer et mettre à jour les addons. Choisissez une fois le dossier AddOns Live ou PTS ; MacMinion s'en souvient."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MacMinion нужен доступ к папке AddOns Elder Scrolls Online, чтобы устанавливать и обновлять аддоны. Один раз выберите папку AddOns Live или PTS; MacMinion запомнит её."
+          }
+        }
+      }
+    },
+    "NA and EU share the live folder. On the Mac App Store build, Choose… (or confirm Live/PTS once) grants MacMinion access.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NA und EU teilen den Live-Ordner. Beim Mac App Store-Build gewährt „Wählen…“ (oder einmal Live/PTS bestätigen) MacMinion Zugriff."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NA y EU comparten la carpeta en vivo. En la versión de Mac App Store, Elegir… (o confirmar Live/PTS una vez) concede acceso a MacMinion."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'Amérique du Nord et l'Europe partagent le dossier live. Sur la version Mac App Store, Choisir… (ou confirmer Live/PTS une fois) donne l'accès à MacMinion."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NA и EU используют общую live-папку. В сборке Mac App Store «Выбрать…» (или один раз подтвердить Live/PTS) даёт MacMinion доступ."
+          }
+        }
+      }
+    },
+    "Optional tips unlock nothing. Addon installs, AI, and every feature stay free.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optionale Trinkgelder schalten nichts frei. Addon-Installationen, KI und alle Funktionen bleiben kostenlos."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las propinas opcionales no desbloquean nada. Las instalaciones de addons, la IA y todas las funciones siguen siendo gratis."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les pourboires facultatifs ne débloquent rien. Installations d'addons, IA et toutes les fonctions restent gratuites."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Необязательные чаевые ничего не открывают. Установка аддонов, ИИ и все функции остаются бесплатными."
+          }
+        }
+      }
+    },
+    "PTS AddOns…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PTS-AddOns…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AddOns PTS…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AddOns PTS…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AddOns PTS…"
+          }
+        }
+      }
+    },
+    "Privacy Policy": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datenschutz"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Política de privacidad"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Politique de confidentialité"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Политика конфиденциальности"
+          }
+        }
+      }
+    },
+    "Support MacMinion": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MacMinion unterstützen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apoyar MacMinion"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Soutenir MacMinion"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поддержать MacMinion"
+          }
+        }
+      }
+    },
+    "Thank you for the tip.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Danke fürs Trinkgeld."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gracias por la propina."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Merci pour le pourboire."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Спасибо за чаевые."
+          }
+        }
+      }
+    },
+    "Tips aren't available yet. They appear after App Store Connect lists them.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trinkgelder sind noch nicht verfügbar. Sie erscheinen, sobald App Store Connect sie listet."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las propinas aún no están disponibles. Aparecen cuando App Store Connect las publica."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les pourboires ne sont pas encore disponibles. Ils apparaissent quand App Store Connect les liste."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Чаевые пока недоступны. Они появятся, когда App Store Connect их опубликует."
+          }
+        }
+      }
+    },
+    "MacMinion updates come from the Mac App Store.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MacMinion-Updates kommen aus dem Mac App Store."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las actualizaciones de MacMinion llegan desde el Mac App Store."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les mises à jour de MacMinion viennent du Mac App Store."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Обновления MacMinion приходят из Mac App Store."
+          }
+        }
+      }
+    },
+    "AccountSettings is installed. MacMinion applies after login so its desired values win for requested keys; turn off AccountSettings sync if they fight.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AccountSettings ist installiert. MacMinion wendet nach dem Login an, damit seine gewünschten Werte für angeforderte Schlüssel gelten; schalten Sie die AccountSettings-Synchronisation aus, wenn sie sich widersprechen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AccountSettings está instalado. MacMinion aplica tras el inicio de sesión para que sus valores deseados ganen en las claves solicitadas; desactive la sincronización de AccountSettings si chocan."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AccountSettings est installé. MacMinion applique après la connexion pour que ses valeurs désirées l’emportent sur les clés demandées ; désactivez la synchro AccountSettings s’ils se battent."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Установлен AccountSettings. MacMinion применяет настройки после входа, чтобы нужные значения побеждали для запрошенных ключей; отключите синхронизацию AccountSettings, если они конфликтуют."
+          }
+        }
+      }
+    },
+    "All characters": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Charaktere"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todos los personajes"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tous les personnages"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Все персонажи"
+          }
+        }
+      }
+    },
+    "Applies next login": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gilt beim nächsten Login"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se aplica en el próximo inicio de sesión"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "S’applique à la prochaine connexion"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Применится при следующем входе"
+          }
+        }
+      }
+    },
+    "Clear Per-Character Overrides": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Individuelle Charakter-Overrides löschen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borrar excepciones por personaje"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Effacer les exceptions par personnage"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалить переопределения персонажей"
+          }
+        }
+      }
+    },
+    "Edit Esc Settings": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esc-Einstellungen bearbeiten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Editar ajustes Esc"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifier les réglages Esc"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Изменить настройки Esc"
+          }
+        }
+      }
+    },
+    "Esc Settings": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esc-Einstellungen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajustes Esc"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réglages Esc"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Настройки Esc"
+          }
+        }
+      }
+    },
+    "Esc Settings apply through the companion addon on the next character login.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esc-Einstellungen werden beim nächsten Charakter-Login über das Companion-Addon angewendet."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los ajustes Esc se aplican con el complemento companion en el próximo inicio de sesión del personaje."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les réglages Esc s’appliquent via l’addon compagnon à la prochaine connexion du personnage."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Настройки Esc применяются через companion-аддон при следующем входе персонажа."
+          }
+        }
+      }
+    },
+    "Esc Settings were already up to date.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esc-Einstellungen waren bereits aktuell."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los ajustes Esc ya estaban al día."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les réglages Esc étaient déjà à jour."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Настройки Esc уже были актуальны."
+          }
+        }
+      }
+    },
+    "Esc Settings will apply the next time each character logs in.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esc-Einstellungen gelten beim nächsten Login jedes Charakters."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los ajustes Esc se aplicarán la próxima vez que cada personaje inicie sesión."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les réglages Esc s’appliqueront à la prochaine connexion de chaque personnage."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Настройки Esc применятся при следующем входе каждого персонажа."
+          }
+        }
+      }
+    },
+    "Keep Overrides": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Overrides behalten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conservar excepciones"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Garder les exceptions"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Оставить переопределения"
+          }
+        }
+      }
+    },
+    "Log in once with ESO Mac Minion enabled to refresh observed values. Saved desired settings still apply on the next login.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Melden Sie sich einmal mit aktiviertem ESO Mac Minion an, um beobachtete Werte zu aktualisieren. Gespeicherte gewünschte Einstellungen gelten weiterhin beim nächsten Login."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inicie sesión una vez con ESO Mac Minion activado para actualizar los valores observados. Los ajustes deseados guardados siguen aplicándose en el próximo inicio de sesión."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connectez-vous une fois avec ESO Mac Minion activé pour rafraîchir les valeurs observées. Les réglages désirés enregistrés s’appliquent toujours à la prochaine connexion."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Войдите один раз с включённым ESO Mac Minion, чтобы обновить наблюдаемые значения. Сохранённые желаемые настройки по-прежнему применятся при следующем входе."
+          }
+        }
+      }
+    },
+    "Mode": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modus"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mode"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Режим"
+          }
+        }
+      }
+    },
+    "Panel": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bereich"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Panel"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Panneau"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Панель"
+          }
+        }
+      }
+    },
+    "Quit Elder Scrolls Online before saving Esc Settings.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beenden Sie Elder Scrolls Online, bevor Sie Esc-Einstellungen speichern."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salga de Elder Scrolls Online antes de guardar los ajustes Esc."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quittez Elder Scrolls Online avant d’enregistrer les réglages Esc."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выйдите из Elder Scrolls Online перед сохранением настроек Esc."
+          }
+        }
+      }
+    },
+    "Removes individual character choices from the companion SavedVariables so only the shared All-characters map remains.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entfernt individuelle Charakter-Auswahlen aus den Companion-SavedVariables, sodass nur die gemeinsame Karte für alle Charaktere bleibt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quita las elecciones individuales de personajes de las SavedVariables del companion para que solo quede el mapa compartido de Todos los personajes."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retire les choix individuels de personnages des SavedVariables du compagnon pour ne garder que la carte partagée Tous les personnages."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удаляет индивидуальные выборы персонажей из SavedVariables companion, оставляя только общую карту «Все персонажи»."
+          }
+        }
+      }
+    },
+    "Scope": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geltung"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alcance"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Portée"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Область"
+          }
+        }
+      }
+    },
+    "Use All characters for every Esc Setting?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Charaktere für jede Esc-Einstellung verwenden?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Usar Todos los personajes para cada ajuste Esc?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utiliser Tous les personnages pour chaque réglage Esc ?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Использовать «Все персонажи» для каждой настройки Esc?"
+          }
+        }
+      }
+    },
+    "Write desired Esc Settings into EsoMacMinion for the next login": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gewünschte Esc-Einstellungen in EsoMacMinion für den nächsten Login schreiben"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escribir los ajustes Esc deseados en EsoMacMinion para el próximo inicio de sesión"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Écrire les réglages Esc désirés dans EsoMacMinion pour la prochaine connexion"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Записать желаемые настройки Esc в EsoMacMinion для следующего входа"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
