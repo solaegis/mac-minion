@@ -162,10 +162,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         } else {
             // Started from a terminal, the process is not a foreground app yet.
             NSApp.setActivationPolicy(.regular)
-            NSApp.activate()
+            if SelfTest.mayActivate { NSApp.activate() }
         }
         watchWindows()
-        Task { await Launch.run(model) }
+        // Self-test starts here (not from ContentView): `open -g` / no activate
+        // often opens no window, so a view `.task` never runs.
+        Task {
+            await Launch.run(model)
+            SelfTest.runIfRequested(model: model)
+            // Launched behind another app, SwiftUI sometimes opens no window;
+            // open the main scene the way the menu bar's Open does.
+            if SelfTest.requested {
+                try? await Task.sleep(for: .seconds(2))
+                if !NSApp.windows.contains(where: \.isMainWindowScene) {
+                    MainWindowOpener.show()
+                }
+            }
+        }
     }
 
     /// `macminion://` links from scripts, Raycast, Stream Deck, or Shortcuts (S-071).
@@ -196,7 +209,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let policy: NSApplication.ActivationPolicy = hasWindow || !model.prefs.showMenuBarItem ? .regular : .accessory
         guard NSApp.activationPolicy() != policy else { return }
         NSApp.setActivationPolicy(policy)
-        if policy == .regular { NSApp.activate() }
+        if policy == .regular, SelfTest.mayActivate { NSApp.activate() }
     }
 
     private func watchWindows() {

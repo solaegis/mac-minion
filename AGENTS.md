@@ -25,4 +25,5 @@
 - Optional support is Buy Me a Coffee via `.github/FUNDING.yml` (`buy_me_a_coffee: lewisvavasw`); the public page display name is solaegis. Do not add a BMC shield.
 - r/elderscrollsonline bans anything that uses AI in any form ([wiki/rules](https://www.reddit.com/r/elderscrollsonline/wiki/rules/)). Posts, comments, screenshots, and linked copy for that sub must not mention AI, Ollama, Claude, OpenAI, or related features.
 - Snapshot and selftest/verify runs need MacMinion excluded from BetterStage (or quit BetterStage); otherwise the window is stashed or resized and checks hang or miss `-min` shots.
+- `task selftest` launches with `open -g` and never activates (`SelfTest.mayActivate`); failed area groups retry once in-process via `SelfTestRunner` in MacMinionKit. Snapshots still need the front key window.
 - CI `swift test` uses the atreides self-hosted runner only for `push` to `main`; every `pull_request` (same-repo or fork) stays on GitHub-hosted `macos-26` because PR workflows come from the merge commit. Release stays GitHub-hosted. Ops notes: `docs/self-hosted-runner.md`.

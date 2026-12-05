@@ -105,11 +105,15 @@ extension SidebarItem {
 
     static func show() {
         if let window = NSApp.windows.first(where: \.isMainWindowScene) {
-            window.makeKeyAndOrderFront(nil)
+            if SelfTest.mayActivate {
+                window.makeKeyAndOrderFront(nil)
+            } else {
+                window.makeKey()
+            }
         } else {
             openWindow?(id: "main")
         }
-        NSApp.activate()
+        if SelfTest.mayActivate { NSApp.activate() }
     }
 }
 

@@ -62,7 +62,7 @@ struct ContentView: View {
         }
         .task {
             await Launch.run(model)
-            SelfTest.runIfRequested(model: model)
+            // Self-test starts from AppDelegate so `open -g` runs without a window.
             Snapshot.runIfRequested(model: model, openSettings: openSettings)
         }
     }
